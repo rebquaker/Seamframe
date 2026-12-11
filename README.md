@@ -91,18 +91,17 @@ Debug builds log to the console. Change the log level with `$env:RUST_LOG="debug
 1. Connect the console to the card, and the card to the PC. A USB 3 port is preferred.
 2. Open the program. It finds the card by itself, for both video and audio, by looking for names such
    as "fifine", "capture" and "hdmi".
-3. Open the panel with **F1** (or right-click) to adjust settings.
+3. Open the panel with **Esc** or **F1** (or right-click) to adjust settings.
 
 | Shortcut | Action |
 |---|---|
-| F1 / Tab / right-click | Open or close the panel |
+| Esc / F1 / Tab / right-click | Open or close the panel |
 | F11 / Alt+Enter / double-click | Fullscreen |
 | F2 | OSD |
 | F3 | Turn frame generation on or off |
 | F4 | Show motion vectors (debug) |
 | C | Side-by-side comparator: RAW (unprocessed) on the left, processed on the right |
 | M | Mute |
-| Esc | Close the panel, or leave fullscreen |
 
 ### Tips
 

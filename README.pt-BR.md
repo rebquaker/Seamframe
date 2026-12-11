@@ -82,18 +82,17 @@ Os logs vão para o console nos builds de debug. O nível de log pode ser mudado
 1. Ligue o console na placa e a placa no PC (de preferência numa porta USB 3).
 2. Abra o programa. Ele detecta a placa sozinho: procura nomes com "fifine", "capture", "hdmi" e
    similares, tanto para o vídeo quanto para o áudio.
-3. Abra o painel com **F1** (ou botão direito) para ajustar.
+3. Abra o painel com **Esc** ou **F1** (ou botão direito) para ajustar.
 
 | Atalho | Ação |
 |---|---|
-| F1 / Tab / botão direito | Abre e fecha o painel |
+| Esc / F1 / Tab / botão direito | Abre e fecha o painel |
 | F11 / Alt+Enter / duplo clique | Tela cheia |
 | F2 | OSD |
 | F3 | Liga e desliga o framegen |
 | F4 | Mostra os vetores de movimento (debug) |
 | C | Comparador lado a lado: esquerda RAW (sem processamento), direita processado |
 | M | Mudo |
-| Esc | Fecha o painel / sai da tela cheia |
 
 ### Dicas
 

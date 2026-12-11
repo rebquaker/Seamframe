@@ -93,6 +93,7 @@ Window {
 
     function handleKey(event) {
         switch (event.key) {
+        case Qt.Key_Escape:
         case Qt.Key_F1:
         case Qt.Key_Tab:
         case Qt.Key_Menu:
@@ -121,11 +122,6 @@ Window {
             toggleSetting("compare_split", "compare", Theme.icCompare); event.accepted = true; break
         case Qt.Key_M:
             toggleSetting("muted", "mute", Theme.icMute); event.accepted = true; break
-        case Qt.Key_Escape:
-            if (panel.visible) panel.close()
-            else if (win.visibility === Window.FullScreen) win.visibility = Window.Windowed
-            event.accepted = true
-            break
         }
     }
 

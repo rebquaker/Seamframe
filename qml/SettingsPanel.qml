@@ -733,14 +733,13 @@ Window {
                         Card {
                             title: I18n.t("card_shortcuts")
                             icon: Theme.icKeyboard
-                            KeyRow { keys: "F1 / Tab"; label: I18n.t("sc_panel") }
+                            KeyRow { keys: "Esc / F1 / Tab"; label: I18n.t("sc_panel") }
                             KeyRow { keys: "F11 / Alt+Enter"; label: I18n.t("sc_fullscreen") }
                             KeyRow { keys: "F2"; label: I18n.t("sc_osd") }
                             KeyRow { keys: "F3"; label: I18n.t("sc_framegen") }
                             KeyRow { keys: "F4"; label: I18n.t("sc_vectors") }
                             KeyRow { keys: "C"; label: I18n.t("sc_compare") }
                             KeyRow { keys: "M"; label: I18n.t("sc_mute") }
-                            KeyRow { keys: "Esc"; label: I18n.t("sc_esc") }
                         }
                         Card {
                             title: I18n.t("card_about")
