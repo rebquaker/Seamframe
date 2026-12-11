@@ -1,6 +1,6 @@
 [package]
 name = "seamframe"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 license = "GPL-2.0-or-later"
 description = "Open-source capture card viewer with real-time frame generation, FSR 1.0 upscaling and filters"
