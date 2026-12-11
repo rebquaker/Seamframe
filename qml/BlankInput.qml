@@ -17,7 +17,7 @@ Window {
 
     title: "Seamframe Idle"
     transientParent: host
-    flags: Qt.Tool | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint
+    flags: Qt.Tool | Qt.FramelessWindowHint
            | Qt.WindowTransparentForInput | Qt.WindowDoesNotAcceptFocus
     color: "transparent"
     visible: active || content.opacity > 0

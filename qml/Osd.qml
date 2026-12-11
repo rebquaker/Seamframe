@@ -20,7 +20,7 @@ Window {
 
     title: "Seamframe OSD"
     transientParent: host
-    flags: Qt.Tool | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint
+    flags: Qt.Tool | Qt.FramelessWindowHint
            | Qt.WindowTransparentForInput | Qt.WindowDoesNotAcceptFocus
     color: "transparent"
     visible: host.visible && host.hasSignal && s.show_osd

@@ -13,7 +13,7 @@ Window {
 
     title: "Seamframe Compare"
     transientParent: host
-    flags: Qt.Tool | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint
+    flags: Qt.Tool | Qt.FramelessWindowHint
            | Qt.WindowTransparentForInput | Qt.WindowDoesNotAcceptFocus
     color: "transparent"
     visible: host.visible && host.hasSignal && host.settings.compare_split

@@ -17,7 +17,7 @@ Window {
 
     title: "Seamframe Status"
     transientParent: host
-    flags: Qt.Tool | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.WindowDoesNotAcceptFocus
+    flags: Qt.Tool | Qt.FramelessWindowHint | Qt.WindowDoesNotAcceptFocus
     color: "transparent"
     visible: host.visible && !host.framesArriving
     width: 480

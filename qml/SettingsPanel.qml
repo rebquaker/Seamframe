@@ -26,7 +26,7 @@ Window {
 
     title: "Seamframe Settings"
     transientParent: host
-    flags: Qt.Tool | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint
+    flags: Qt.Tool | Qt.FramelessWindowHint
     color: Theme.bg
     visible: false
     width: 580
