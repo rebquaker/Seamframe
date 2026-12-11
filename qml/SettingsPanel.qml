@@ -266,8 +266,8 @@ Window {
                     anchors.rightMargin: 10
                     spacing: 12
                     Image {
-                        implicitWidth: 38
-                        implicitHeight: 38
+                        Layout.preferredWidth: 38
+                        Layout.preferredHeight: 38
                         source: "qrc:/qt/qml/Seamframe/assets/seamframe-256.png"
                         sourceSize: Qt.size(76, 76)
                         fillMode: Image.PreserveAspectFit
