@@ -19,7 +19,7 @@ const RGBA16: wgpu::TextureFormat = wgpu::TextureFormat::Rgba16Float;
 pub fn render_thread(shared: Arc<Shared>, hwnd: isize) {
     match Renderer::new(shared.clone(), hwnd) {
         Ok(mut r) => r.run(),
-        Err(e) => shared.set_status(format!("Falha ao iniciar GPU: {e}")),
+        Err(e) => shared.set_status(format!("gpu_failed|{e}")),
     }
 }
 
@@ -264,7 +264,7 @@ impl Renderer {
         let mut desc = wgpu::InstanceDescriptor::new_without_display_handle();
         desc.backends = wgpu::Backends::DX12 | wgpu::Backends::VULKAN;
         let instance = wgpu::Instance::new(desc);
-        let raw_window = raw_window_handle::Win32WindowHandle::new(NonZeroIsize::new(hwnd).ok_or("HWND nulo")?);
+        let raw_window = raw_window_handle::Win32WindowHandle::new(NonZeroIsize::new(hwnd).ok_or("null HWND")?);
         let surface = unsafe {
             instance.create_surface_unsafe(wgpu::SurfaceTargetUnsafe::RawHandle {
                 raw_display_handle: Some(raw_window_handle::RawDisplayHandle::Windows(
@@ -280,7 +280,7 @@ impl Renderer {
             compatible_surface: Some(&surface),
             apply_limit_buckets: false,
         }))
-        .map_err(|e| format!("adaptador: {e}"))?;
+        .map_err(|e| format!("adapter: {e}"))?;
         let info = adapter.get_info();
         log::info!("GPU: {} ({:?})", info.name, info.backend);
         let (device, queue) = pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor {
@@ -310,7 +310,7 @@ impl Renderer {
             desired_maximum_frame_latency: 1,
             alpha_mode: caps.alpha_modes[0],
             view_formats: vec![],
-            ..surface.get_default_config(&adapter, w, h).ok_or("superficie sem configuracao padrao")?
+            ..surface.get_default_config(&adapter, w, h).ok_or("surface has no default config")?
         };
         surface.configure(&device, &config);
 
@@ -1081,6 +1081,6 @@ impl Renderer {
             self.render();
             self.update_stats();
         }
-        log::info!("render thread finalizado");
+        log::info!("render thread stopped");
     }
 }

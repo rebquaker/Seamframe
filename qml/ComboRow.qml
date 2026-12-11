@@ -4,6 +4,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import Seamframe
 
 ColumnLayout {
     id: root
@@ -22,7 +23,8 @@ ColumnLayout {
 
     Text {
         text: root.label
-        color: "#E8EAED"
+        color: Theme.text
+        font.family: Theme.fontFamily
         font.pixelSize: 13
     }
     ComboBox {
@@ -34,7 +36,8 @@ ColumnLayout {
     Text {
         visible: root.hint.length > 0
         text: root.hint
-        color: "#6F757B"
+        color: Theme.textMuted
+        font.family: Theme.fontFamily
         font.pixelSize: 11
         wrapMode: Text.Wrap
         Layout.fillWidth: true

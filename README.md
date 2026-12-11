@@ -22,8 +22,11 @@ upscale e filtros na GPU.
 - **Filtros**: redução de ruído e de artefatos de MJPEG (bilateral), deband, brilho, contraste,
   saturação, vibrance e gama.
 - **Tela**: modos ajustar, esticar, preencher e escala inteira; VSync, Mailbox ou Imediato; limite de FPS.
-- **Painel de configurações** em QML (Material escuro) e OSD com estatísticas. As configurações são
-  salvas automaticamente.
+- **Interface** em QML: painel com navegação lateral, predefinições rápidas (Latência mínima,
+  Equilibrado, Qualidade, Leve), OSD compacto, aviso de "sem sinal", toasts confirmando os atalhos e
+  rótulos no comparador. As configurações são salvas automaticamente.
+- **Idiomas**: português, inglês e espanhol, com detecção automática pelo sistema. Para adicionar um
+  idioma, inclua uma tabela em [qml/I18n.qml](qml/I18n.qml).
 
 ### Sobre DLSS / FSR 2-3 / framegen dos drivers
 

@@ -96,10 +96,10 @@ where
                 r.data.pop_front();
             }
         },
-        |e| log::warn!("erro no stream de entrada de audio: {e}"),
+        |e| log::warn!("audio input stream error: {e}"),
         None,
     )
-    .map_err(|e| e.to_string())
+    .map_err(|e| format!("error|{e}"))
 }
 
 fn build_output<T>(
@@ -165,19 +165,19 @@ where
                 }
             }
         },
-        |e| log::warn!("erro no stream de saida de audio: {e}"),
+        |e| log::warn!("audio output stream error: {e}"),
         None,
     )
-    .map_err(|e| e.to_string())
+    .map_err(|e| format!("error|{e}"))
 }
 
 fn start_streams(shared: &Arc<Shared>) -> Result<Streams, String> {
     let s = shared.settings();
     let host = cpal::default_host();
-    let input = find_input(&host, &s.audio_input).ok_or("entrada de audio da placa nao encontrada (selecione no painel)")?;
-    let output = find_output(&host, &s.audio_output).ok_or("nenhuma saida de audio")?;
-    let in_cfg = input.default_input_config().map_err(|e| e.to_string())?;
-    let out_cfg = output.default_output_config().map_err(|e| e.to_string())?;
+    let input = find_input(&host, &s.audio_input).ok_or("no_input")?;
+    let output = find_output(&host, &s.audio_output).ok_or("no_output")?;
+    let in_cfg = input.default_input_config().map_err(|e| format!("error|{e}"))?;
+    let out_cfg = output.default_output_config().map_err(|e| format!("error|{e}"))?;
 
     let ring = Arc::new(Mutex::new(Ring {
         data: VecDeque::with_capacity(96_000),
@@ -192,7 +192,7 @@ fn start_streams(shared: &Arc<Shared>) -> Result<Streams, String> {
         SampleFormat::I32 => build_input::<i32>(&input, &icfg, ring.clone()),
         SampleFormat::U16 => build_input::<u16>(&input, &icfg, ring.clone()),
         SampleFormat::U8 => build_input::<u8>(&input, &icfg, ring.clone()),
-        f => Err(format!("formato de entrada nao suportado: {f:?}")),
+        f => Err(format!("error|unsupported input sample format {f:?}")),
     }?;
     let ocfg = out_cfg.config();
     let delay = s.audio_delay_ms as f64;
@@ -202,10 +202,10 @@ fn start_streams(shared: &Arc<Shared>) -> Result<Streams, String> {
         SampleFormat::I32 => build_output::<i32>(&output, &ocfg, ring.clone(), shared.clone(), delay),
         SampleFormat::U16 => build_output::<u16>(&output, &ocfg, ring.clone(), shared.clone(), delay),
         SampleFormat::U8 => build_output::<u8>(&output, &ocfg, ring.clone(), shared.clone(), delay),
-        f => Err(format!("formato de saida nao suportado: {f:?}")),
+        f => Err(format!("error|unsupported output sample format {f:?}")),
     }?;
-    input_stream.play().map_err(|e| e.to_string())?;
-    output_stream.play().map_err(|e| e.to_string())?;
+    input_stream.play().map_err(|e| format!("error|{e}"))?;
+    output_stream.play().map_err(|e| format!("error|{e}"))?;
     let desc = format!(
         "{} ({} Hz, {} ch) -> {} ({} Hz)",
         device_name(&input),
@@ -225,16 +225,17 @@ pub fn audio_thread(shared: Arc<Shared>) {
             match start_streams(&shared) {
                 Ok(s) => {
                     log::info!("Audio: {}", s.desc);
-                    shared.stats.lock().audio_status = s.desc.clone();
+                    shared.stats.lock().audio_status = format!("ok|{}", s.desc);
                     Some(s)
                 }
                 Err(e) => {
-                    shared.stats.lock().audio_status = format!("Erro: {e}");
+                    log::warn!("audio: {e}");
+                    shared.stats.lock().audio_status = e;
                     None
                 }
             }
         } else {
-            shared.stats.lock().audio_status = "Desativado".into();
+            shared.stats.lock().audio_status = "disabled".into();
             None
         };
         // Wait for restart / shutdown. Retry failed opens every 3 s.

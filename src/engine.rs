@@ -147,6 +147,7 @@ pub struct Shared {
 }
 
 impl Shared {
+    /// Status for the UI, as "code|arg1|arg2" (translated by qml/I18n.qml).
     pub fn set_status(&self, s: impl Into<String>) {
         let s = s.into();
         log::info!("{s}");
@@ -190,7 +191,7 @@ impl Engine {
                 frames: FrameQueue::new(),
                 stats: Mutex::new(Stats::default()),
                 devices: Mutex::new(DeviceLists::default()),
-                status: Mutex::new("Iniciando...".into()),
+                status: Mutex::new("starting".into()),
                 shutdown: AtomicBool::new(false),
                 capture_restart: AtomicBool::new(false),
                 audio_restart: AtomicBool::new(false),
@@ -246,7 +247,7 @@ impl Engine {
 
     pub fn refresh_devices(&self) {
         let video = crate::capture::list_video_devices().unwrap_or_else(|e| {
-            log::warn!("falha ao listar dispositivos de video: {e}");
+            log::warn!("failed to list video devices: {e}");
             Vec::new()
         });
         let (audio_in, audio_out) = crate::audio::list_audio_devices();
@@ -283,7 +284,7 @@ impl Engine {
         // never leave a window-less process behind holding the device.
         std::thread::spawn(|| {
             std::thread::sleep(Duration::from_secs(3));
-            log::warn!("encerramento demorou demais, forcando saida");
+            log::warn!("shutdown took too long, forcing exit");
             std::process::exit(0);
         });
         self.shared.settings.read().save();

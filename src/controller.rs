@@ -70,7 +70,7 @@ impl Default for AppControllerRust {
             settings_json: QString::from(settings.as_str()),
             stats_json: QString::from("{}"),
             devices_json: QString::from("{}"),
-            status_text: QString::from("Iniciando..."),
+            status_text: QString::from("starting"),
             video_hwnd: 0,
             stats_thread: false,
         }
@@ -92,7 +92,7 @@ impl qobject::AppController {
             return false;
         };
         let Some(child) = crate::video_window::create_child(parent) else {
-            self.as_mut().set_status_text(QString::from("Falha ao criar superficie de video"));
+            self.as_mut().set_status_text(QString::from("surface_failed"));
             return false;
         };
         let hwnd = child.0 as isize;
@@ -164,7 +164,7 @@ impl qobject::AppController {
         let value: serde_json::Value = match serde_json::from_str(&value_json.to_string()) {
             Ok(v) => v,
             Err(e) => {
-                log::warn!("valor invalido para {key}: {e}");
+                log::warn!("invalid value for {key}: {e}");
                 return;
             }
         };
@@ -175,7 +175,7 @@ impl qobject::AppController {
                 serde_json::Value::Object(map) => map
                     .into_iter()
                     .try_fold(cur, |acc, (k, v)| acc.with_value(&k, v)),
-                _ => Err("'*' espera um objeto".to_string()),
+                _ => Err("'*' expects an object".to_string()),
             }
         } else {
             cur.with_value(&key, value)

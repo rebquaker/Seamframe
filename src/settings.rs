@@ -68,6 +68,8 @@ pub struct Settings {
     /// 0 = unlimited
     pub fps_limit: u32,
     pub show_osd: bool,
+    /// UI language: "" = automatic (system), "en", "pt", "es".
+    pub language: String,
     pub start_fullscreen: bool,
     /// Side-by-side comparator: left half raw capture, right half processed.
     pub compare_split: bool,
@@ -106,6 +108,7 @@ impl Default for Settings {
             present_mode: 0,
             fps_limit: 0,
             show_osd: true,
+            language: String::new(),
             start_fullscreen: true,
             compare_split: false,
         }
@@ -135,7 +138,7 @@ impl Settings {
         }
         match std::fs::read_to_string(Self::path()) {
             Ok(s) => serde_json::from_str(&s).unwrap_or_else(|e| {
-                log::warn!("settings.json invalido ({e}), usando padroes");
+                log::warn!("invalid settings.json ({e}), using defaults");
                 Self::default()
             }),
             Err(_) => Self::default(),
@@ -150,19 +153,19 @@ impl Settings {
         match serde_json::to_string_pretty(self) {
             Ok(s) => {
                 if let Err(e) = std::fs::write(&path, s) {
-                    log::warn!("falha ao salvar configuracoes: {e}");
+                    log::warn!("failed to save settings: {e}");
                 }
             }
-            Err(e) => log::warn!("falha ao serializar configuracoes: {e}"),
+            Err(e) => log::warn!("failed to serialize settings: {e}"),
         }
     }
 
     /// Set one field from a JSON value (used by the QML panel). Returns the updated settings.
     pub fn with_value(&self, key: &str, value: serde_json::Value) -> Result<Self, String> {
         let mut obj = serde_json::to_value(self).map_err(|e| e.to_string())?;
-        let map = obj.as_object_mut().ok_or("settings nao e objeto")?;
+        let map = obj.as_object_mut().ok_or("settings is not an object")?;
         if !map.contains_key(key) {
-            return Err(format!("configuracao desconhecida: {key}"));
+            return Err(format!("unknown setting: {key}"));
         }
         map.insert(key.to_string(), value);
         let mut s: Settings = serde_json::from_value(obj).map_err(|e| e.to_string())?;
@@ -190,6 +193,9 @@ impl Settings {
         self.color_range = self.color_range.min(2);
         self.color_matrix = self.color_matrix.min(2);
         self.fps_limit = self.fps_limit.min(1000);
+        if !matches!(self.language.as_str(), "" | "en" | "pt" | "es") {
+            self.language.clear();
+        }
     }
 
     pub fn capture_changed(&self, o: &Settings) -> bool {

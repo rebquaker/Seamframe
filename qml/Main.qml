@@ -3,13 +3,13 @@
 
 import QtQuick
 import QtQuick.Window
-import QtQuick.Controls
 import Seamframe
 
 // Main window. The video itself is drawn by Rust/wgpu into a native child surface that
-// covers this window; the settings panel and OSD are separate top-level windows above it.
+// covers this window; the settings panel and overlays are separate top-level windows above it.
 Window {
     id: win
+    // Must stay constant (not translated): the native video surface finds this window by title.
     title: "Seamframe"
     width: 1280
     height: 720
@@ -21,7 +21,15 @@ Window {
     property var settings: JSON.parse(ctl.settingsJson)
     property var stats: JSON.parse(ctl.statsJson)
     property var devices: JSON.parse(ctl.devicesJson)
+    readonly property string statusText: ctl.statusText
+    readonly property bool hasSignal: (stats.source_fps || 0) >= 1
     property bool cursorVisible: true
+
+    Binding {
+        target: I18n
+        property: "lang"
+        value: I18n.resolve(win.settings.language)
+    }
 
     function setSetting(key, value) {
         ctl.setSetting(key, JSON.stringify(value))
@@ -33,11 +41,10 @@ Window {
         win.visibility = (win.visibility === Window.FullScreen) ? Window.Windowed : Window.FullScreen
     }
     function togglePanel() {
-        if (panel.visible) {
+        if (panel.visible && panel.shown)
             panel.close()
-        } else {
+        else
             panel.open()
-        }
     }
     function refreshOnOpen() {
         ctl.refreshDevices()
@@ -45,6 +52,12 @@ Window {
     function showCursor() {
         win.cursorVisible = true
         cursorTimer.restart()
+    }
+    // Flips a boolean setting and confirms it with a toast.
+    function toggleSetting(key, labelKey, icon) {
+        const v = !settings[key]
+        setSetting(key, v)
+        toast.show(icon, I18n.t(labelKey) + ": " + I18n.t(v ? "on" : "off"))
     }
 
     AppController {
@@ -75,7 +88,6 @@ Window {
     onVisibilityChanged: ctl.resizeVideo()
     onClosing: {
         panel.visible = false
-        osd.visible = false
         ctl.shutdown()
     }
 
@@ -88,21 +100,27 @@ Window {
         case Qt.Key_F11:
             toggleFullscreen(); event.accepted = true; break
         case Qt.Key_Return:
+        case Qt.Key_Enter:
             if (event.modifiers & Qt.AltModifier) { toggleFullscreen(); event.accepted = true }
             break
         case Qt.Key_F2:
-            setSetting("show_osd", !settings.show_osd); event.accepted = true; break
-        case Qt.Key_F3:
-            setSetting("framegen_mode", settings.framegen_mode === 0 ? 2 : 0); event.accepted = true; break
+            toggleSetting("show_osd", "osd", Theme.icInfo); event.accepted = true; break
+        case Qt.Key_F3: {
+            const mode = settings.framegen_mode === 0 ? 2 : 0
+            setSetting("framegen_mode", mode)
+            toast.show(Theme.icBolt, I18n.t("framegen") + ": " + I18n.t(mode === 0 ? "fg_off_short" : "fg_motion_short"))
+            event.accepted = true
+            break
+        }
         case Qt.Key_F4:
             if (!(event.modifiers & Qt.AltModifier)) {
-                setSetting("show_motion_vectors", !settings.show_motion_vectors); event.accepted = true
+                toggleSetting("show_motion_vectors", "motion_vectors", Theme.icEye); event.accepted = true
             }
             break
         case Qt.Key_C:
-            setSetting("compare_split", !settings.compare_split); event.accepted = true; break
+            toggleSetting("compare_split", "compare", Theme.icCompare); event.accepted = true; break
         case Qt.Key_M:
-            setSetting("muted", !settings.muted); event.accepted = true; break
+            toggleSetting("muted", "mute", Theme.icMute); event.accepted = true; break
         case Qt.Key_Escape:
             if (panel.visible) panel.close()
             else if (win.visibility === Window.FullScreen) win.visibility = Window.Windowed
@@ -139,15 +157,35 @@ Window {
         onTriggered: win.cursorVisible = panel.visible
     }
 
+    // First-run hint once video is flowing.
+    Timer {
+        interval: 1500
+        running: true
+        onTriggered: if (win.hasSignal) toast.show(Theme.icKeyboard, I18n.t("hint_f1"))
+    }
+
     SettingsPanel {
         id: panel
         host: win
         controller: ctl
     }
-
     Osd {
-        id: osd
         host: win
-        controller: ctl
+    }
+    NoSignal {
+        host: win
+        panel: panel
+    }
+    Toast {
+        id: toast
+        host: win
+    }
+    CompareBadge {
+        host: win
+        side: 0
+    }
+    CompareBadge {
+        host: win
+        side: 1
     }
 }

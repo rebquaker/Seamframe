@@ -94,7 +94,7 @@ fn enum_devices() -> windows::core::Result<Vec<DeviceEntry>> {
                     CoTaskMemFree(Some(pw.0 as _));
                     s
                 } else {
-                    format!("Dispositivo {i}")
+                    format!("Device {i}")
                 };
                 out.push(DeviceEntry { name, activate: act });
             }
@@ -230,18 +230,18 @@ struct OpenDevice {
 
 fn open_device(shared: &Shared) -> Result<OpenDevice, String> {
     let s = shared.settings();
-    let devs = enum_devices().map_err(|e| format!("Falha ao enumerar dispositivos: {e}"))?;
-    let dev = pick_device(devs, &s.video_device).ok_or("Nenhuma placa de captura encontrada")?;
+    let devs = enum_devices().map_err(|e| format!("enum_failed|{e}"))?;
+    let dev = pick_device(devs, &s.video_device).ok_or("no_device")?;
     unsafe {
-        let source: IMFMediaSource = dev.activate.ActivateObject().map_err(|e| format!("Falha ao abrir '{}': {e}", dev.name))?;
+        let source: IMFMediaSource = dev.activate.ActivateObject().map_err(|e| format!("open_failed|{}|{e}", dev.name))?;
         let mut attrs: Option<IMFAttributes> = None;
-        MFCreateAttributes(&mut attrs, 4).map_err(|e| e.to_string())?;
+        MFCreateAttributes(&mut attrs, 4).map_err(|e| format!("reader_failed|{e}"))?;
         let attrs = attrs.unwrap();
         // Lets the reader insert the MJPEG decoder / colour converter as needed.
         let _ = attrs.SetUINT32(&MF_SOURCE_READER_ENABLE_ADVANCED_VIDEO_PROCESSING, 1);
         let _ = attrs.SetUINT32(&MF_READWRITE_DISABLE_CONVERTERS, 0);
         let _ = attrs.SetUINT32(&MF_LOW_LATENCY, 1);
-        let reader = MFCreateSourceReaderFromMediaSource(&source, &attrs).map_err(|e| format!("SourceReader: {e}"))?;
+        let reader = MFCreateSourceReaderFromMediaSource(&source, &attrs).map_err(|e| format!("reader_failed|{e}"))?;
         let _ = reader.SetStreamSelection(MF_SOURCE_READER_ALL_STREAMS.0 as u32, false);
         let _ = reader.SetStreamSelection(FIRST_VIDEO, true);
 
@@ -255,12 +255,12 @@ fn open_device(shared: &Shared) -> Result<OpenDevice, String> {
             infos.dedup_by(|a, b| a.label == b.label);
             d.formats = infos;
         }
-        let chosen = choose_type(&types, &s).ok_or("Dispositivo nao reporta formatos de video")?;
-        let native = reader.GetNativeMediaType(FIRST_VIDEO, chosen.index).map_err(|e| e.to_string())?;
+        let chosen = choose_type(&types, &s).ok_or("no_formats")?;
+        let native = reader.GetNativeMediaType(FIRST_VIDEO, chosen.index).map_err(|e| format!("reader_failed|{e}"))?;
         // Select the native format on the device itself.
         reader
             .SetCurrentMediaType(FIRST_VIDEO, None, &native)
-            .map_err(|e| format!("Formato nao aceito ({}): {e}", chosen.info.label))?;
+            .map_err(|e| format!("format_rejected|{}|{e}", chosen.info.label))?;
 
         // Output format: keep raw if already GPU-friendly, otherwise decode to NV12 / YUY2 / RGB32.
         let format = if chosen.subtype == MFVideoFormat_NV12 {
@@ -276,10 +276,10 @@ fn open_device(shared: &Shared) -> Result<OpenDevice, String> {
         } else if try_output(&reader, &MFVideoFormat_RGB32) {
             PixelFormat::Bgrx
         } else {
-            return Err(format!("Nao foi possivel decodificar {}", chosen.info.subtype));
+            return Err(format!("cannot_decode|{}", chosen.info.subtype));
         };
 
-        let cur = reader.GetCurrentMediaType(FIRST_VIDEO).map_err(|e| e.to_string())?;
+        let cur = reader.GetCurrentMediaType(FIRST_VIDEO).map_err(|e| format!("reader_failed|{e}"))?;
         let size = cur.GetUINT64(&MF_MT_FRAME_SIZE).unwrap_or(0);
         let (mut width, mut height) = ((size >> 32) as u32, (size & 0xffff_ffff) as u32);
         if width == 0 || height == 0 {
@@ -382,12 +382,12 @@ pub fn capture_thread(shared: Arc<Shared>) {
         let dev = match open_device(&shared) {
             Ok(d) => d,
             Err(e) => {
-                shared.set_status(format!("Video: {e}. Tentando novamente..."));
+                shared.set_status(e);
                 wait_or_restart(&shared, Duration::from_secs(2));
                 continue;
             }
         };
-        shared.set_status(format!("Capturando de '{}' ({})", dev.name, dev.label));
+        shared.set_status(format!("capturing|{}|{}", dev.name, dev.label));
         {
             let mut st = shared.stats.lock();
             st.capture_device = dev.name.clone();
@@ -410,14 +410,14 @@ pub fn capture_thread(shared: Arc<Shared>) {
             if let Err(e) = r {
                 errors += 1;
                 if errors > 30 {
-                    shared.set_status(format!("Erro de leitura da captura: {e}"));
+                    shared.set_status(format!("read_error|{e}"));
                     break;
                 }
                 std::thread::sleep(Duration::from_millis(10));
                 continue;
             }
             if flags & (MF_SOURCE_READERF_ERROR.0 as u32 | MF_SOURCE_READERF_ENDOFSTREAM.0 as u32) != 0 {
-                shared.set_status("Placa de captura desconectada / fim de stream");
+                shared.set_status("disconnected");
                 break;
             }
             if flags & MF_SOURCE_READERF_CURRENTMEDIATYPECHANGED.0 as u32 != 0 {
@@ -445,6 +445,8 @@ pub fn capture_thread(shared: Arc<Shared>) {
                 fps_t0 = Instant::now();
             }
         }
+        // No more frames: make the UI show "no signal" instead of a stale rate.
+        shared.stats.lock().source_fps = 0.0;
         unsafe {
             let _ = dev.source.Shutdown();
         }
