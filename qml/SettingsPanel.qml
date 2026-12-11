@@ -265,23 +265,14 @@ Window {
                     anchors.leftMargin: 18
                     anchors.rightMargin: 10
                     spacing: 12
-                    Rectangle {
+                    Image {
                         implicitWidth: 38
                         implicitHeight: 38
-                        radius: 10
-                        gradient: Gradient {
-                            orientation: Gradient.Horizontal
-                            GradientStop { position: 0; color: "#3DDC84" }
-                            GradientStop { position: 1; color: "#1E9E8A" }
-                        }
-                        Text {
-                            anchors.centerIn: parent
-                            text: "S"
-                            color: "#0E1114"
-                            font.family: Theme.fontFamily
-                            font.pixelSize: 20
-                            font.weight: Font.Bold
-                        }
+                        source: "qrc:/qt/qml/Seamframe/assets/seamframe-256.png"
+                        sourceSize: Qt.size(76, 76)
+                        fillMode: Image.PreserveAspectFit
+                        smooth: true
+                        mipmap: true
                     }
                     ColumnLayout {
                         Layout.fillWidth: true

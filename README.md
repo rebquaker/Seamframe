@@ -1,4 +1,6 @@
-# Seamframe
+<p align="center"><img src="assets/seamframe.svg" width="128" height="128" alt="Seamframe icon"></p>
+
+<h1 align="center">Seamframe</h1>
 
 **English** · [Português (Brasil)](README.pt-BR.md)
 

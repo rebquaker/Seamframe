@@ -39,6 +39,7 @@ features = [
 
 [build-dependencies]
 cxx-qt-build = "0.10"
+winresource = "0.1"
 
 [profile.release]
 opt-level = 3
