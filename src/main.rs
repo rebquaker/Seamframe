@@ -10,6 +10,7 @@ mod controller;
 mod engine;
 mod render;
 mod settings;
+mod updater;
 mod video_window;
 
 use cxx_qt_lib::{QGuiApplication, QQmlApplicationEngine, QString, QUrl};

@@ -73,6 +73,8 @@ pub struct Settings {
     pub start_fullscreen: bool,
     /// Side-by-side comparator: left half raw capture, right half processed.
     pub compare_split: bool,
+    /// Look for a new release on GitHub at start-up and every few hours.
+    pub check_updates: bool,
 }
 
 impl Default for Settings {
@@ -111,6 +113,7 @@ impl Default for Settings {
             language: String::new(),
             start_fullscreen: true,
             compare_split: false,
+            check_updates: true,
         }
     }
 }

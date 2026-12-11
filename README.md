@@ -2,7 +2,7 @@
 
 <h1 align="center">Seamframe</h1>
 
-**English** · [Português (Brasil)](README.pt-BR.md)
+**English** · [Português (Brasil)](README.pt-BR.md) · [Website](https://rebquaker.github.io/Seamframe/) · [Download](https://github.com/rebquaker/Seamframe/releases/latest)
 
 Open-source capture card viewer (tested with Fifine, works with any UVC card) written in **Rust + QML**.
 The goal is to use a PC as the display for a console such as an Xbox. Seamframe shows the card's video
@@ -36,6 +36,7 @@ to 60/120/144 fps, and it applies upscaling and filters.
   - a thin OSD strip at the top;
   - a "no signal" screen, toasts that confirm shortcuts, and labels for the comparator.
   - Settings are saved automatically.
+- **Updates**: a discreet notice when a new release is out, and one-click self-update.
 - **Languages**: English, Portuguese and Spanish, picked from the system language. To add a language,
   add a table to [qml/I18n.qml](qml/I18n.qml).
 
@@ -54,7 +55,31 @@ These driver-level alternatives work outside this program:
 - **NVIDIA RTX Video Super Resolution**;
 - **Lossless Scaling**.
 
-## Requirements
+## Download
+
+1. Get `Seamframe-v<version>-windows-x64.zip` from the
+   [latest release](https://github.com/rebquaker/Seamframe/releases/latest).
+2. Extract it to a folder you can write to, such as `Documents\Seamframe`.
+3. Run `seamframe.exe`.
+
+Requires Windows 10/11 x64 and a GPU with DirectX 12 or Vulkan. The zip already includes Qt and the
+Visual C++ runtime.
+
+### Updates
+
+Seamframe checks GitHub for a new release a few seconds after it starts and then every 6 hours. You can
+turn this off in **General › Updates**. When there is a new version, a short notice appears and the
+panel header shows a small "available" pill.
+
+**Update and restart** downloads the new zip, checks it against the published SHA-256, replaces the
+files and opens the new version. Your settings are kept, because they live in `%APPDATA%`. This works
+for copies extracted from the release zip into a writable folder. A development build, or a copy in a
+read-only folder, shows the notice and a download link instead.
+
+## Building from source
+
+### Requirements
+
 
 - Windows 10/11 x64
 - Rust stable (MSVC), tested with 1.100
@@ -69,7 +94,7 @@ Qt's `qmake` must be on `PATH`, or the `QMAKE` variable must point to it:
 $env:PATH = "C:\Qt\6.10.3\msvc2022_64\bin;$env:PATH"
 ```
 
-## Build and run
+### Build and run
 
 ```powershell
 cargo build --release
@@ -145,6 +170,20 @@ QML (cxx-qt): main window, panel and OSD ◄── settings and stats JSON
 
 Rust/wgpu draws the video into a Win32 child window that covers the QML window. The child window ignores
 the mouse, so clicks and keys still reach QML. The panel and the OSD are separate QML windows on top.
+
+## Releases
+
+The [Release workflow](.github/workflows/release.yml) builds Windows x64 on every push to `main`.
+Each build is kept as a workflow artifact for 14 days. To publish a version:
+
+1. Bump `version` in [Cargo.toml](Cargo.toml) and run `cargo build`, so `Cargo.lock` follows.
+2. Add `release-notes/v<version>.md`. It becomes the release description.
+3. Push to `main`. If the tag `v<version>` doesn't exist yet, the workflow creates it and publishes
+   the release with the zip and its `.sha256`.
+
+The [website](https://rebquaker.github.io/Seamframe/) lives in [site/](site/) and is published by the
+[Pages workflow](.github/workflows/pages.yml). For it to work, the repository's
+**Settings › Pages › Source** must be set to **GitHub Actions** once.
 
 ## License
 

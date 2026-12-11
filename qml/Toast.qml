@@ -12,9 +12,10 @@ Window {
     property string icon
     property string message
 
-    function show(ic, msg) {
+    function show(ic, msg, ms) {
         icon = ic
         message = msg
+        hideTimer.interval = ms || 1800
         fade.stop()
         box.opacity = 1
         visible = true

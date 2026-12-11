@@ -2,7 +2,7 @@
 
 <h1 align="center">Seamframe</h1>
 
-[English](README.md) · **Português (Brasil)**
+[English](README.md) · **Português (Brasil)** · [Site](https://rebquaker.github.io/Seamframe/) · [Download](https://github.com/rebquaker/Seamframe/releases/latest)
 
 Visualizador open-source de placa de captura (testado para Fifine / qualquer placa UVC) feito em **Rust + QML**.
 A ideia é usar o PC como tela de um console (ex.: Xbox): o programa mostra o vídeo e toca o áudio da
@@ -29,6 +29,7 @@ upscale e filtros na GPU.
 - **Interface** em QML: painel com navegação lateral, predefinições rápidas (Latência mínima,
   Equilibrado, Qualidade, Leve), OSD em faixa no topo, aviso de "sem sinal", toasts confirmando os atalhos e
   rótulos no comparador. As configurações são salvas automaticamente.
+- **Atualizações**: aviso discreto quando sai uma versão nova e atualização com um clique.
 - **Idiomas**: português, inglês e espanhol, com detecção automática pelo sistema. Para adicionar um
   idioma, inclua uma tabela em [qml/I18n.qml](qml/I18n.qml).
 
@@ -44,7 +45,31 @@ então essas tecnologias não podem ser integradas aqui. Por isso o projeto usa:
 Alternativas que funcionam em nível de driver, fora deste programa: **AMD Fluid Motion Frames (AFMF)**,
 **NVIDIA RTX Video Super Resolution** e o **Lossless Scaling**.
 
-## Requisitos
+## Download
+
+1. Baixe o `Seamframe-v<versão>-windows-x64.zip` da
+   [versão mais recente](https://github.com/rebquaker/Seamframe/releases/latest).
+2. Extraia numa pasta com permissão de escrita, como `Documentos\Seamframe`.
+3. Abra o `seamframe.exe`.
+
+Requer Windows 10/11 x64 e GPU com DirectX 12 ou Vulkan. O zip já inclui o Qt e o runtime do
+Visual C++.
+
+### Atualizações
+
+O Seamframe procura uma versão nova no GitHub alguns segundos depois de abrir e depois a cada 6 horas.
+Dá para desligar isso em **Geral › Atualizações**. Quando há versão nova, aparece um aviso curto e o
+cabeçalho do painel mostra uma pequena etiqueta de "disponível".
+
+**Atualizar e reiniciar** baixa o novo zip, confere o SHA-256 publicado, substitui os arquivos e abre a
+nova versão. As configurações são mantidas, porque ficam em `%APPDATA%`. Isso funciona em cópias
+extraídas do zip da release numa pasta com permissão de escrita. Um build de desenvolvimento, ou uma
+cópia numa pasta somente leitura, mostra o aviso e um link para baixar.
+
+## Compilar a partir do código
+
+### Requisitos
+
 
 - Windows 10/11 x64
 - Rust stable (MSVC) — testado com 1.100
@@ -59,7 +84,7 @@ O `qmake` do Qt precisa estar no `PATH`, ou a variável `QMAKE` precisa apontar 
 $env:PATH = "C:\Qt\6.10.3\msvc2022_64\bin;$env:PATH"
 ```
 
-## Compilar e rodar
+### Compilar e rodar
 
 ```powershell
 cargo build --release
@@ -136,6 +161,21 @@ QML (cxx-qt): janela principal, painel e OSD ◄── JSON de configurações e
 O vídeo é desenhado por Rust/wgpu numa janela Win32 filha que cobre a janela QML. Ela é transparente
 para o mouse, então cliques e teclas continuam indo para o QML. O painel e o OSD são janelas QML
 separadas que ficam por cima.
+
+## Versões
+
+O [workflow de Release](.github/workflows/release.yml) compila para Windows x64 a cada push na `main`.
+Cada build fica guardado como artefato do workflow por 14 dias. Para publicar uma versão:
+
+1. Aumente a `version` no [Cargo.toml](Cargo.toml) e rode `cargo build`, para o `Cargo.lock`
+   acompanhar.
+2. Crie `release-notes/v<versão>.md`. Ele vira a descrição da release.
+3. Faça push na `main`. Se a tag `v<versão>` ainda não existe, o workflow cria a tag e publica a
+   release com o zip e o `.sha256`.
+
+O [site](https://rebquaker.github.io/Seamframe/) fica em [site/](site/) e é publicado pelo
+[workflow de Pages](.github/workflows/pages.yml). Para funcionar, é preciso definir uma vez
+**Settings › Pages › Source** como **GitHub Actions** no repositório.
 
 ## Licença
 

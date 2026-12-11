@@ -1,0 +1,314 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Seamframe: smooth console play on your PC</title>
+<meta name="description" content="Open-source capture card viewer for Windows with real-time frame generation, FSR 1.0 upscaling and filters. Use your PC as a 60+ fps display for your console.">
+<link rel="icon" href="seamframe.svg" type="image/svg+xml">
+<meta property="og:title" content="Seamframe">
+<meta property="og:description" content="Open-source capture card viewer with real-time frame generation and FSR 1.0 upscaling.">
+<style>
+  :root {
+    --bg: #0E1114; --surface: #161B20; --surface-hi: #1F262D; --border: #262D34;
+    --text: #E8EAED; --dim: #A4AAB0; --muted: #858C93; --accent: #3DDC84; --accent-2: #1E9E8A;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.6 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  }
+  a { color: var(--accent); }
+  a:hover { color: #7BEBB0; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+
+  header.top { border-bottom: 1px solid var(--border); }
+  header.top .wrap { display: flex; align-items: center; gap: 12px; min-height: 64px; flex-wrap: wrap; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 18px; color: var(--text); text-decoration: none; }
+  .brand img { width: 30px; height: 30px; }
+  nav.links { margin-left: auto; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  nav.links a, .lang button {
+    color: var(--dim); text-decoration: none; padding: 10px 12px; border-radius: 8px; font-size: 14px;
+  }
+  nav.links a:hover { color: var(--text); background: var(--surface); }
+  .lang { display: flex; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+  .lang button { background: none; border: 0; cursor: pointer; font: inherit; font-size: 13px; min-height: 40px; }
+  .lang button[aria-pressed="true"] { background: var(--surface-hi); color: var(--text); }
+
+  .hero { padding: 88px 0 72px; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 56px; align-items: center; }
+  .hero h1 { font-size: clamp(36px, 5vw, 58px); line-height: 1.08; margin: 0 0 20px; letter-spacing: -0.02em; }
+  .hero h1 em { font-style: normal; color: var(--accent); }
+  .hero p.lead { font-size: 19px; color: var(--dim); margin: 0 0 32px; max-width: 560px; }
+  .cta { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 22px;
+    border-radius: 12px; font-weight: 600; text-decoration: none; font-size: 16px;
+  }
+  .btn.primary { background: var(--accent); color: #0B0E10; }
+  .btn.primary:hover { background: #5BE59A; color: #0B0E10; }
+  .btn.ghost { border: 1px solid var(--border); color: var(--text); }
+  .btn.ghost:hover { background: var(--surface); color: var(--text); }
+  .meta { color: var(--muted); font-size: 14px; margin-top: 14px; }
+
+  .visual { position: relative; display: grid; place-items: center; }
+  .frames { width: 100%; max-width: 420px; aspect-ratio: 1; }
+
+  section { padding: 64px 0; border-top: 1px solid var(--border); }
+  section h2 { font-size: 30px; margin: 0 0 12px; letter-spacing: -0.01em; }
+  section p.sub { color: var(--dim); margin: 0 0 36px; max-width: 720px; }
+
+  .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; }
+  .card h3 { margin: 12px 0 8px; font-size: 18px; }
+  .card p { margin: 0; color: var(--dim); font-size: 15px; }
+  .card svg { width: 28px; height: 28px; stroke: var(--accent); fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+  .pipeline { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .step { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; font-size: 14px; }
+  .step.gen { border-style: dashed; border-color: var(--accent); color: var(--accent); }
+  .arrow { color: var(--muted); }
+
+  .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  td { padding: 10px 0; border-bottom: 1px solid var(--border); vertical-align: top; }
+  td:first-child { width: 46%; padding-right: 16px; }
+  kbd {
+    font: 13px Consolas, ui-monospace, monospace; background: var(--surface-hi); border: 1px solid var(--border);
+    border-radius: 6px; padding: 2px 7px; color: var(--text); white-space: nowrap;
+  }
+  ul.plain { margin: 0; padding-left: 20px; color: var(--dim); }
+  ul.plain li { margin: 6px 0; }
+  .note { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px 24px; color: var(--dim); }
+  .note strong { color: var(--text); }
+
+  footer { border-top: 1px solid var(--border); padding: 32px 0 48px; color: var(--muted); font-size: 14px; }
+  footer .wrap { display: flex; gap: 16px; flex-wrap: wrap; justify-content: space-between; }
+
+  @media (max-width: 860px) {
+    .hero { grid-template-columns: 1fr; padding-top: 48px; gap: 32px; }
+    .visual { order: -1; }
+    .frames { max-width: 240px; }
+    .grid, .two { grid-template-columns: 1fr; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .mid { animation: pulse 2.4s ease-in-out infinite; }
+    @keyframes pulse { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#"><img src="seamframe.svg" alt="" width="30" height="30">Seamframe</a>
+    <nav class="links" aria-label="Main">
+      <a href="#features" data-i18n="nav_features">Features</a>
+      <a href="#how" data-i18n="nav_how">How it works</a>
+      <a href="#start" data-i18n="nav_start">Get started</a>
+      <a href="https://github.com/rebquaker/Seamframe">GitHub</a>
+      <div class="lang" role="group" aria-label="Language">
+        <button type="button" data-lang="en" aria-pressed="true">EN</button>
+        <button type="button" data-lang="pt" aria-pressed="false">PT</button>
+      </div>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="wrap hero">
+    <div>
+      <h1 data-i18n-html="hero_title">Your PC as a <em>smooth</em> display for your console.</h1>
+      <p class="lead" data-i18n="hero_lead">Seamframe shows a capture card's video and plays its audio in fullscreen, generates in-between frames to take 30 fps to 60 fps and beyond, and upscales and cleans the image on the GPU. Free and open source.</p>
+      <div class="cta">
+        <a class="btn primary" id="download" href="https://github.com/rebquaker/Seamframe/releases/latest">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12M6 10l6 6 6-6M5 20h14"/></svg>
+          <span data-i18n="download">Download for Windows</span>
+        </a>
+        <a class="btn ghost" href="https://github.com/rebquaker/Seamframe" data-i18n="source">Source code</a>
+      </div>
+      <p class="meta" id="release-meta" data-i18n="meta">Windows 10/11 x64 · DirectX 12 or Vulkan · GPL-2.0-or-later</p>
+    </div>
+    <div class="visual">
+      <svg class="frames" viewBox="0 0 64 64" role="img" aria-label="Two real frames with a generated frame between them">
+        <defs>
+          <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3DDC84"/><stop offset="1" stop-color="#1E9E8A"/></linearGradient>
+        </defs>
+        <rect x="10" y="12" width="28" height="22" rx="4" fill="none" stroke="#1E9E8A" stroke-width="2.4"/>
+        <rect class="mid" x="18" y="21" width="28" height="22" rx="4" fill="none" stroke="#3DDC84" stroke-width="2" stroke-dasharray="3 2.4"/>
+        <rect x="26" y="30" width="28" height="22" rx="4" fill="url(#g)"/>
+      </svg>
+    </div>
+  </div>
+
+  <section id="features">
+    <div class="wrap">
+      <h2 data-i18n="f_title">What it does</h2>
+      <p class="sub" data-i18n="f_sub">Built for consoles on USB capture cards, where 30 fps sources, MJPEG artefacts and USB jitter are the norm.</p>
+      <div class="grid">
+        <div class="card">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="8" height="6" rx="1.5"/><rect x="8" y="9" width="8" height="6" rx="1.5" stroke-dasharray="2 2"/><rect x="13" y="13" width="8" height="6" rx="1.5"/></svg>
+          <h3 data-i18n="f1_t">Frame generation</h3>
+          <p data-i18n="f1_d">Its own optical flow estimates motion between real frames and builds the frames in between, keeping HUDs steady and handling occlusions.</p>
+        </div>
+        <div class="card">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V14M4 20h6M20 4h-6M20 4v6M4 20 11 13M20 4l-7 7"/></svg>
+          <h3 data-i18n="f2_t">FSR 1.0 upscaling</h3>
+          <p data-i18n="f2_d">AMD FSR 1.0 EASU and RCAS sharpen and scale the image to your monitor, with bicubic and bilinear as lighter options.</p>
+        </div>
+        <div class="card">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>
+          <h3 data-i18n="f3_t">Smooth pacing</h3>
+          <p data-i18n="f3_d">Frames are timed from the capture device's own timestamps, which absorbs USB jitter. A pacing buffer adds smoothness when you want it.</p>
+        </div>
+        <div class="card">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>
+          <h3 data-i18n="f4_t">Audio in sync</h3>
+          <p data-i18n="f4_d">The card's audio goes to any output, with drift correction between the two clocks and an adjustable delay to match the video.</p>
+        </div>
+        <div class="card">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/></svg>
+          <h3 data-i18n="f5_t">Side-by-side comparator</h3>
+          <p data-i18n="f5_d">Press C to see the raw capture on the left and the processed image on the right, live.</p>
+        </div>
+        <div class="card">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>
+          <h3 data-i18n="f6_t">Filters and presets</h3>
+          <p data-i18n="f6_d">Denoise, deband, colour controls and four presets, from lowest latency to best quality. Updates itself with one click.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="how">
+    <div class="wrap">
+      <h2 data-i18n="h_title">How it works</h2>
+      <p class="sub" data-i18n="h_sub">Everything runs on the GPU through wgpu (DirectX 12 or Vulkan), in this order:</p>
+      <div class="pipeline">
+        <span class="step" data-i18n="p1">Capture (Media Foundation)</span><span class="arrow" aria-hidden="true">→</span>
+        <span class="step" data-i18n="p2">YUV → RGB</span><span class="arrow" aria-hidden="true">→</span>
+        <span class="step" data-i18n="p3">Denoise and deband</span><span class="arrow" aria-hidden="true">→</span>
+        <span class="step" data-i18n="p4">Motion estimation</span><span class="arrow" aria-hidden="true">→</span>
+        <span class="step gen" data-i18n="p5">Generated frames</span><span class="arrow" aria-hidden="true">→</span>
+        <span class="step" data-i18n="p6">FSR 1.0 EASU + RCAS</span><span class="arrow" aria-hidden="true">→</span>
+        <span class="step" data-i18n="p7">Your display</span>
+      </div>
+      <p class="note" style="margin-top: 32px" data-i18n-html="dlss"><strong>Why not DLSS or FSR 3?</strong> They need motion vectors, depth and camera data that only the game engine has. A captured HDMI signal carries none of it, so Seamframe estimates motion from the picture itself and uses FSR 1.0, which works on any image.</p>
+    </div>
+  </section>
+
+  <section id="start">
+    <div class="wrap two">
+      <div>
+        <h2 data-i18n="s_title">Get started</h2>
+        <ul class="plain">
+          <li data-i18n="s1">Download the zip from the latest release and extract it to a folder you can write to, such as Documents\Seamframe.</li>
+          <li data-i18n="s2">Connect the console to the capture card, and the card to the PC (USB 3 is best).</li>
+          <li data-i18n="s3">Run seamframe.exe. The card and its audio are found automatically.</li>
+          <li data-i18n="s4">Open the panel with Esc to pick a preset or fine-tune.</li>
+        </ul>
+      </div>
+      <div>
+        <h2 data-i18n="k_title">Shortcuts</h2>
+        <table>
+          <tr><td><kbd>Esc</kbd> <kbd>F1</kbd> <kbd>Tab</kbd></td><td data-i18n="k1">Open or close the panel</td></tr>
+          <tr><td><kbd>F11</kbd> <kbd>Alt+Enter</kbd></td><td data-i18n="k2">Fullscreen</td></tr>
+          <tr><td><kbd>F2</kbd></td><td data-i18n="k3">On-screen info</td></tr>
+          <tr><td><kbd>F3</kbd></td><td data-i18n="k4">Frame generation on or off</td></tr>
+          <tr><td><kbd>C</kbd></td><td data-i18n="k5">Side-by-side comparator</td></tr>
+          <tr><td><kbd>M</kbd></td><td data-i18n="k6">Mute</td></tr>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span data-i18n="license">Seamframe is free software under the GNU GPL v2 or later. FSR 1.0 shader ports © AMD (MIT).</span>
+    <span><a href="https://github.com/rebquaker/Seamframe/releases" data-i18n="releases">All releases</a> · <a href="https://github.com/rebquaker/Seamframe/issues" data-i18n="issues">Report an issue</a></span>
+  </div>
+</footer>
+
+<script>
+(function () {
+  var pt = {
+    nav_features: "Recursos", nav_how: "Como funciona", nav_start: "Começar",
+    hero_title: "Seu PC como uma tela <em>fluida</em> para o seu console.",
+    hero_lead: "O Seamframe mostra o vídeo e toca o áudio da placa de captura em tela cheia, gera quadros intermediários para levar 30 fps a 60 fps ou mais, e melhora e amplia a imagem na GPU. Livre e de código aberto.",
+    download: "Baixar para Windows", source: "Código-fonte",
+    meta: "Windows 10/11 x64 · DirectX 12 ou Vulkan · GPL-2.0-or-later",
+    f_title: "O que ele faz",
+    f_sub: "Feito para consoles em placas de captura USB, onde fontes a 30 fps, artefatos de MJPEG e jitter do USB são comuns.",
+    f1_t: "Geração de quadros", f1_d: "Um fluxo óptico próprio estima o movimento entre os quadros reais e monta os quadros intermediários, mantendo o HUD estável e tratando oclusões.",
+    f2_t: "Upscaling FSR 1.0", f2_d: "O AMD FSR 1.0 EASU e RCAS ampliam e dão nitidez à imagem no tamanho do monitor, com bicúbico e bilinear como opções mais leves.",
+    f3_t: "Ritmo estável", f3_d: "Os quadros seguem os timestamps do próprio dispositivo, o que absorve o jitter do USB. Um buffer de ritmo deixa tudo ainda mais suave quando você quiser.",
+    f4_t: "Áudio sincronizado", f4_d: "O áudio da placa vai para qualquer saída, com correção de drift entre os dois relógios e atraso ajustável para acertar com o vídeo.",
+    f5_t: "Comparador lado a lado", f5_d: "Aperte C para ver a captura sem processamento à esquerda e a imagem processada à direita, ao vivo.",
+    f6_t: "Filtros e predefinições", f6_d: "Redução de ruído, deband, ajustes de cor e quatro predefinições, da menor latência à melhor qualidade. Atualiza-se com um clique.",
+    h_title: "Como funciona", h_sub: "Tudo roda na GPU via wgpu (DirectX 12 ou Vulkan), nesta ordem:",
+    p1: "Captura (Media Foundation)", p2: "YUV → RGB", p3: "Redução de ruído e deband", p4: "Estimativa de movimento",
+    p5: "Quadros gerados", p6: "FSR 1.0 EASU + RCAS", p7: "Sua tela",
+    dlss: "<strong>Por que não DLSS ou FSR 3?</strong> Eles precisam de vetores de movimento, profundidade e dados de câmera que só o motor do jogo tem. Um sinal HDMI capturado não traz nada disso, então o Seamframe estima o movimento a partir da própria imagem e usa o FSR 1.0, que funciona em qualquer imagem.",
+    s_title: "Começar",
+    s1: "Baixe o zip da versão mais recente e extraia numa pasta com permissão de escrita, como Documentos\\Seamframe.",
+    s2: "Ligue o console na placa de captura e a placa no PC (de preferência USB 3).",
+    s3: "Abra o seamframe.exe. A placa e o áudio dela são detectados sozinhos.",
+    s4: "Abra o painel com Esc para escolher uma predefinição ou ajustar.",
+    k_title: "Atalhos", k1: "Abre e fecha o painel", k2: "Tela cheia", k3: "Informações na tela",
+    k4: "Liga e desliga a geração de quadros", k5: "Comparador lado a lado", k6: "Mudo",
+    license: "Seamframe é software livre sob a GNU GPL v2 ou posterior. Ports dos shaders FSR 1.0 © AMD (MIT).",
+    releases: "Todas as versões", issues: "Relatar um problema"
+  };
+  var en = {};
+  document.querySelectorAll("[data-i18n]").forEach(function (el) { en[el.dataset.i18n] = el.textContent; });
+  document.querySelectorAll("[data-i18n-html]").forEach(function (el) { en[el.dataset.i18nHtml] = el.innerHTML; });
+  var release = null;
+
+  function apply(lang) {
+    var t = lang === "pt" ? pt : en;
+    document.documentElement.lang = lang === "pt" ? "pt-BR" : "en";
+    document.querySelectorAll("[data-i18n]").forEach(function (el) {
+      var v = t[el.dataset.i18n]; if (v !== undefined) el.textContent = v;
+    });
+    document.querySelectorAll("[data-i18n-html]").forEach(function (el) {
+      var v = t[el.dataset.i18nHtml]; if (v !== undefined) el.innerHTML = v;
+    });
+    document.querySelectorAll(".lang button").forEach(function (b) {
+      b.setAttribute("aria-pressed", String(b.dataset.lang === lang));
+    });
+    if (release) showRelease(lang);
+    try { localStorage.setItem("seamframe-lang", lang); } catch (e) {}
+  }
+  function showRelease(lang) {
+    var label = lang === "pt" ? "Baixar " + release.tag + " para Windows" : "Download " + release.tag + " for Windows";
+    document.querySelector("#download span").textContent = label;
+  }
+
+  document.querySelectorAll(".lang button").forEach(function (b) {
+    b.addEventListener("click", function () { apply(b.dataset.lang); });
+  });
+  var saved = null;
+  try { saved = localStorage.getItem("seamframe-lang"); } catch (e) {}
+  var lang = saved || ((navigator.language || "").toLowerCase().indexOf("pt") === 0 ? "pt" : "en");
+
+  // Point the download button straight at the latest Windows zip, when there is one.
+  fetch("https://api.github.com/repos/rebquaker/Seamframe/releases/latest")
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (rel) {
+      if (!rel) return;
+      var asset = (rel.assets || []).filter(function (a) { return /-windows-x64\.zip$/.test(a.name); })[0];
+      if (!asset) return;
+      document.getElementById("download").href = asset.browser_download_url;
+      release = { tag: rel.tag_name };
+      showRelease(document.documentElement.lang === "pt-BR" ? "pt" : "en");
+    })
+    .catch(function () {});
+
+  apply(lang);
+})();
+</script>
+</body>
+</html>

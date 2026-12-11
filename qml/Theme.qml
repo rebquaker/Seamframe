@@ -54,5 +54,6 @@ QtObject {
     readonly property string icEye: ""
     readonly property string icSpeed: ""
     readonly property string icStar: ""
+    readonly property string icUpdate: "\uE896"
     readonly property string icLeaf: ""
 }

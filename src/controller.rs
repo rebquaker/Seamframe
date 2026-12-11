@@ -19,6 +19,8 @@ pub mod qobject {
         #[qproperty(QString, stats_json)]
         #[qproperty(QString, devices_json)]
         #[qproperty(QString, status_text)]
+        #[qproperty(QString, app_version)]
+        #[qproperty(QString, update_json)]
         type AppController = super::AppControllerRust;
 
         /// Finds the QML window by title, embeds the native video surface and starts the engine.
@@ -41,6 +43,15 @@ pub mod qobject {
 
         #[qinvokable]
         fn shutdown(self: Pin<&mut Self>);
+
+        /// Asks GitHub for the latest release; the result arrives in updateJson.
+        #[qinvokable]
+        fn check_updates(self: Pin<&mut Self>);
+
+        /// Downloads and stages the update. When updateJson.state becomes "restarting"
+        /// the QML side closes the app and the new version starts by itself.
+        #[qinvokable]
+        fn install_update(self: Pin<&mut Self>);
     }
 
     impl cxx_qt::Threading for AppController {}
@@ -58,6 +69,8 @@ pub struct AppControllerRust {
     stats_json: QString,
     devices_json: QString,
     status_text: QString,
+    app_version: QString,
+    update_json: QString,
     video_hwnd: isize,
     stats_thread: bool,
 }
@@ -71,10 +84,16 @@ impl Default for AppControllerRust {
             stats_json: QString::from("{}"),
             devices_json: QString::from("{}"),
             status_text: QString::from("starting"),
+            app_version: QString::from(crate::updater::VERSION),
+            update_json: QString::from(update_json(&crate::updater::snapshot()).as_str()),
             video_hwnd: 0,
             stats_thread: false,
         }
     }
+}
+
+fn update_json(s: &crate::updater::UpdateState) -> String {
+    serde_json::to_string(s).unwrap_or_else(|_| "{}".into())
 }
 
 fn devices_json() -> String {
@@ -201,5 +220,23 @@ impl qobject::AppController {
 
     fn shutdown(self: Pin<&mut Self>) {
         Engine::global().shutdown();
+    }
+
+    fn update_reporter(self: Pin<&mut Self>) -> crate::updater::Reporter {
+        let qt_thread = self.qt_thread();
+        std::sync::Arc::new(move |s: &crate::updater::UpdateState| {
+            let js = update_json(s);
+            let _ = qt_thread.queue(move |mut obj| {
+                obj.as_mut().set_update_json(QString::from(js.as_str()));
+            });
+        })
+    }
+
+    fn check_updates(self: Pin<&mut Self>) {
+        crate::updater::check(self.update_reporter());
+    }
+
+    fn install_update(self: Pin<&mut Self>) {
+        crate::updater::install(self.update_reporter());
     }
 }

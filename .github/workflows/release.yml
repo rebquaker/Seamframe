@@ -1,0 +1,128 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+#
+# Builds Seamframe for Windows on every push to main.
+# When Cargo.toml has a version with no tag yet (v<version>), it also creates that tag and
+# publishes a GitHub release, using release-notes/v<version>.md as the description.
+# The app's updater looks for the "-windows-x64.zip" asset and its ".sha256" file.
+
+name: Release
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "site/**"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  QT_VERSION: "6.10.3"
+  CARGO_TERM_COLOR: always
+
+jobs:
+  windows:
+    name: Windows x64
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Read version
+        id: meta
+        shell: pwsh
+        run: |
+          $m = Select-String -Path Cargo.toml -Pattern '^version\s*=\s*"([^"]+)"' | Select-Object -First 1
+          if (-not $m) { throw "No version in Cargo.toml" }
+          $version = $m.Matches[0].Groups[1].Value
+          $tag = "v$version"
+          $tagExists = [bool](git ls-remote --tags origin "refs/tags/$tag")
+          $notes = @("release-notes/$tag.md", "release-notes/$tag.MD") | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $tagExists -and -not $notes) {
+            throw "Version $version has no tag yet, so it would be released, but release-notes/$tag.md is missing."
+          }
+          $publish = if ($tagExists) { "false" } else { "true" }
+          Write-Host "version=$version tag=$tag tag_exists=$tagExists publish=$publish notes=$notes"
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "tag=$tag" >> $env:GITHUB_OUTPUT
+          "publish=$publish" >> $env:GITHUB_OUTPUT
+          "notes=$notes" >> $env:GITHUB_OUTPUT
+          "package=Seamframe-$tag-windows-x64" >> $env:GITHUB_OUTPUT
+
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ env.QT_VERSION }}
+          host: windows
+          target: desktop
+          arch: win64_msvc2022_64
+          cache: true
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Test
+        run: cargo test --release --locked
+
+      - name: Build
+        run: cargo build --release --locked
+
+      - name: Package
+        shell: pwsh
+        run: |
+          $pkg = "${{ steps.meta.outputs.package }}"
+          $dir = "dist/Seamframe"
+          New-Item -ItemType Directory -Force $dir | Out-Null
+          Copy-Item target/release/seamframe.exe $dir/
+
+          windeployqt --release --qmldir qml --no-translations --no-opengl-sw "$dir/seamframe.exe"
+          if ($LASTEXITCODE -ne 0) { throw "windeployqt failed" }
+
+          # Visual C++ runtime next to the executable (app-local deployment).
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -property installationPath
+          $crt = Get-ChildItem "$vs\VC\Redist\MSVC\*\x64\Microsoft.VC*.CRT" -Directory | Sort-Object FullName | Select-Object -Last 1
+          if (-not $crt) { throw "Visual C++ runtime not found under $vs" }
+          Copy-Item "$($crt.FullName)\*.dll" $dir/
+
+          Copy-Item LICENSE, README.md, README.pt-BR.md, THIRD-PARTY-NOTICES.md $dir/
+          New-Item -ItemType Directory -Force "$dir/assets" | Out-Null
+          Copy-Item assets/seamframe.ico "$dir/assets/"
+
+          # bsdtar writes zip entries with "/" separators, which every unzipper (and the updater) expects.
+          tar -a -c -f "$pkg.zip" -C dist Seamframe
+          if ($LASTEXITCODE -ne 0) { throw "zip failed" }
+          $hash = (Get-FileHash "$pkg.zip" -Algorithm SHA256).Hash.ToLowerInvariant()
+          [IO.File]::WriteAllText("$PWD/$pkg.zip.sha256", "$hash  $pkg.zip`n", [Text.Encoding]::ASCII)
+          Get-ChildItem "$pkg.zip*" | Format-Table Name, Length
+
+      - name: Upload build
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.meta.outputs.package }}
+          path: |
+            ${{ steps.meta.outputs.package }}.zip
+            ${{ steps.meta.outputs.package }}.zip.sha256
+          retention-days: 14
+
+      - name: Publish release
+        if: steps.meta.outputs.publish == 'true'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $pkg = "${{ steps.meta.outputs.package }}"
+          $tag = "${{ steps.meta.outputs.tag }}"
+          gh release create $tag "$pkg.zip" "$pkg.zip.sha256" `
+            --target "${{ github.sha }}" `
+            --title "Seamframe $tag" `
+            --notes-file "${{ steps.meta.outputs.notes }}"
+          if ($LASTEXITCODE -ne 0) { throw "gh release create failed" }

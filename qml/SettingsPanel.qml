@@ -277,12 +277,45 @@ Window {
                     ColumnLayout {
                         Layout.fillWidth: true
                         spacing: 3
-                        Text {
-                            text: "Seamframe"
-                            color: Theme.text
-                            font.family: Theme.fontFamily
-                            font.pixelSize: 18
-                            font.weight: Font.DemiBold
+                        RowLayout {
+                            spacing: 8
+                            Text {
+                                text: "Seamframe"
+                                color: Theme.text
+                                font.family: Theme.fontFamily
+                                font.pixelSize: 18
+                                font.weight: Font.DemiBold
+                            }
+                            Text {
+                                text: "v" + panel.controller.appVersion
+                                color: Theme.textMuted
+                                font.family: Theme.fontFamily
+                                font.pixelSize: 11
+                                Layout.alignment: Qt.AlignBaseline
+                            }
+                            // Discreet "new version" pill; opens the General page.
+                            AbstractButton {
+                                id: updatePill
+                                visible: panel.host.updateAvailable
+                                implicitHeight: 18
+                                implicitWidth: pillText.implicitWidth + 14
+                                Accessible.name: I18n.t("update_pill", panel.host.updateInfo.latest)
+                                onClicked: panel.page = panel.pages.length - 1
+                                background: Rectangle {
+                                    radius: 9
+                                    color: updatePill.hovered ? Theme.accent : Theme.accentSoft
+                                }
+                                contentItem: Text {
+                                    id: pillText
+                                    text: I18n.t("update_pill", panel.host.updateInfo.latest)
+                                    color: updatePill.hovered ? Theme.bg : Theme.accent
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: 10
+                                    font.weight: Font.DemiBold
+                                    horizontalAlignment: Text.AlignHCenter
+                                    verticalAlignment: Text.AlignVCenter
+                                }
+                            }
                         }
                         Rectangle {
                             radius: 10
@@ -742,12 +775,75 @@ Window {
                             KeyRow { keys: "M"; label: I18n.t("sc_mute") }
                         }
                         Card {
+                            id: updatesCard
+                            readonly property var u: panel.host.updateInfo
+                            readonly property bool busy: u.state === "checking" || u.state === "downloading"
+                                                         || u.state === "restarting"
+                            title: I18n.t("card_updates")
+                            icon: Theme.icUpdate
+                            InfoLine {
+                                label: I18n.t("installed_version")
+                                value: "v" + panel.controller.appVersion
+                            }
+                            InfoLine {
+                                label: I18n.t("update_status")
+                                value: I18n.update(updatesCard.u)
+                            }
+                            ProgressBar {
+                                Layout.fillWidth: true
+                                visible: updatesCard.u.state === "downloading"
+                                value: updatesCard.u.progress || 0
+                            }
+                            Text {
+                                Layout.fillWidth: true
+                                visible: updatesCard.u.state === "available" && !updatesCard.u.can_install
+                                text: I18n.t("update_manual_hint")
+                                color: Theme.textMuted
+                                font.family: Theme.fontFamily
+                                font.pixelSize: 11
+                                wrapMode: Text.Wrap
+                            }
+                            RowLayout {
+                                spacing: 8
+                                Button {
+                                    visible: updatesCard.u.state === "available" && updatesCard.u.can_install
+                                    highlighted: true
+                                    text: I18n.t("update_install")
+                                    onClicked: panel.controller.installUpdate()
+                                }
+                                Button {
+                                    visible: updatesCard.u.state === "available" && !updatesCard.u.can_install
+                                    highlighted: true
+                                    text: I18n.t("update_download")
+                                    onClicked: Qt.openUrlExternally(updatesCard.u.url)
+                                }
+                                Button {
+                                    visible: (updatesCard.u.url || "").length > 0
+                                    flat: true
+                                    text: I18n.t("release_notes")
+                                    onClicked: Qt.openUrlExternally(updatesCard.u.url)
+                                }
+                                Button {
+                                    flat: true
+                                    enabled: !updatesCard.busy
+                                    text: I18n.t("check_now")
+                                    onClicked: panel.controller.checkUpdates()
+                                }
+                            }
+                            SwitchRow {
+                                label: I18n.t("auto_check_updates")
+                                description: I18n.t("auto_check_updates_desc")
+                                checked: panel.s.check_updates
+                                onToggled: (on) => panel.set("check_updates", on)
+                            }
+                        }
+                        Card {
                             title: I18n.t("card_about")
                             icon: Theme.icInfo
                             Text {
                                 Layout.fillWidth: true
                                 wrapMode: Text.Wrap
-                                text: "Seamframe 0.1.0\n" + I18n.t("about_text")
+                                text: "Seamframe " + panel.controller.appVersion + "\n" + I18n.t("about_text")
                                 color: Theme.textDim
                                 font.family: Theme.fontFamily
                                 font.pixelSize: 12

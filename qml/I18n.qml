@@ -57,6 +57,21 @@ QtObject {
         return s === key ? raw : s
     }
 
+    // Update check state (src/updater.rs) as one line of text.
+    function update(u) {
+        if (!u || !u.state) return ""
+        switch (u.state) {
+        case "available":
+            return t("up_available", u.latest) + (u.error ? "  ·  " + t("up_failed", u.error) : "")
+        case "downloading":
+            return t("up_downloading", Math.round((u.progress || 0) * 100))
+        case "error":
+            return t("up_error", u.error)
+        default:
+            return t("up_" + u.state, u.latest)
+        }
+    }
+
     readonly property var strings: ({
         en: {
             on: "on", off: "off", auto: "Automatic",
@@ -135,6 +150,17 @@ QtObject {
             sc_panel: "Settings panel", sc_fullscreen: "Fullscreen", sc_osd: "OSD",
             sc_framegen: "Frame generation on/off", sc_vectors: "Motion vectors",
             sc_compare: "Side-by-side comparison", sc_mute: "Mute",
+            card_updates: "Updates", installed_version: "Installed", update_status: "Status",
+            check_now: "Check now", release_notes: "Release notes",
+            update_install: "Update and restart", update_download: "Download",
+            update_manual_hint: "This copy can't update itself (development build or read-only folder). Download the new version from GitHub.",
+            auto_check_updates: "Check for updates automatically",
+            auto_check_updates_desc: "At start-up and every 6 hours, on GitHub. Nothing is installed without your click.",
+            update_pill: "v%1 available", update_toast: "Seamframe %1 is available · Esc › General to update",
+            up_idle: "Not checked yet", up_checking: "Checking...", up_up_to_date: "Up to date",
+            up_available: "Version %1 is available", up_downloading: "Downloading... %1%",
+            up_installing: "Installing...", up_restarting: "Restarting to finish the update...",
+            up_error: "Could not check: %1", up_failed: "update failed: %1",
             card_about: "About",
             about_text: "Open-source capture card viewer with real-time frame generation.\nLicensed under the GNU GPL v2 or later. FSR 1.0 shaders © AMD (MIT).",
 
@@ -237,6 +263,17 @@ QtObject {
             sc_panel: "Painel de configurações", sc_fullscreen: "Tela cheia", sc_osd: "OSD",
             sc_framegen: "Liga/desliga a geração de quadros", sc_vectors: "Vetores de movimento",
             sc_compare: "Comparador lado a lado", sc_mute: "Mudo",
+            card_updates: "Atualizações", installed_version: "Instalada", update_status: "Status",
+            check_now: "Verificar agora", release_notes: "Notas da versão",
+            update_install: "Atualizar e reiniciar", update_download: "Baixar",
+            update_manual_hint: "Esta cópia não pode se atualizar sozinha (build de desenvolvimento ou pasta somente leitura). Baixe a nova versão no GitHub.",
+            auto_check_updates: "Verificar atualizações automaticamente",
+            auto_check_updates_desc: "Ao abrir e a cada 6 horas, no GitHub. Nada é instalado sem o seu clique.",
+            update_pill: "v%1 disponível", update_toast: "Seamframe %1 disponível · Esc › Geral para atualizar",
+            up_idle: "Ainda não verificado", up_checking: "Verificando...", up_up_to_date: "Atualizado",
+            up_available: "A versão %1 está disponível", up_downloading: "Baixando... %1%",
+            up_installing: "Instalando...", up_restarting: "Reiniciando para concluir a atualização...",
+            up_error: "Não foi possível verificar: %1", up_failed: "falha na atualização: %1",
             card_about: "Sobre",
             about_text: "Visualizador open-source de placa de captura com geração de quadros em tempo real.\nLicenciado sob a GNU GPL v2 ou posterior. Shaders FSR 1.0 © AMD (MIT).",
 
@@ -339,6 +376,17 @@ QtObject {
             sc_panel: "Panel de configuración", sc_fullscreen: "Pantalla completa", sc_osd: "OSD",
             sc_framegen: "Activa/desactiva la generación de fotogramas", sc_vectors: "Vectores de movimiento",
             sc_compare: "Comparador lado a lado", sc_mute: "Silencio",
+            card_updates: "Actualizaciones", installed_version: "Instalada", update_status: "Estado",
+            check_now: "Buscar ahora", release_notes: "Notas de la versión",
+            update_install: "Actualizar y reiniciar", update_download: "Descargar",
+            update_manual_hint: "Esta copia no puede actualizarse sola (compilación de desarrollo o carpeta de solo lectura). Descarga la nueva versión en GitHub.",
+            auto_check_updates: "Buscar actualizaciones automáticamente",
+            auto_check_updates_desc: "Al abrir y cada 6 horas, en GitHub. No se instala nada sin tu clic.",
+            update_pill: "v%1 disponible", update_toast: "Seamframe %1 disponible · Esc › General para actualizar",
+            up_idle: "Aún no comprobado", up_checking: "Comprobando...", up_up_to_date: "Actualizado",
+            up_available: "La versión %1 está disponible", up_downloading: "Descargando... %1%",
+            up_installing: "Instalando...", up_restarting: "Reiniciando para terminar la actualización...",
+            up_error: "No se pudo comprobar: %1", up_failed: "error al actualizar: %1",
             card_about: "Acerca de",
             about_text: "Visor de código abierto para capturadoras con generación de fotogramas en tiempo real.\nLicencia GNU GPL v2 o posterior. Shaders FSR 1.0 © AMD (MIT).",
 

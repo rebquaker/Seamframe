@@ -40,6 +40,11 @@ Seamframe links against the following libraries, each under its own license:
 | cpal | Apache-2.0 |
 | windows-rs | MIT OR Apache-2.0 |
 | serde, serde_json, parking_lot, log, env_logger, bytemuck, pollster, raw-window-handle | MIT OR Apache-2.0 (bytemuck: Zlib OR Apache-2.0 OR MIT) |
+| ureq, native-tls, sha2, flate2 (updater) | MIT OR Apache-2.0 |
+| zip, schannel (updater) | MIT |
+| zlib-rs (updater) | Zlib |
+| zopfli (updater) | Apache-2.0 |
+| Microsoft Visual C++ runtime (bundled in release zips) | Microsoft Visual C++ Redistributable license |
 
 Because Seamframe is licensed GPL-2.0-**or-later**, binaries that bundle Qt are distributed under
 the terms of GPL-3.0, which is compatible with Qt's LGPL-3.0 and with Apache-2.0.

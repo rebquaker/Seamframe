@@ -22,6 +22,11 @@ Window {
     property var stats: JSON.parse(ctl.statsJson)
     property var devices: JSON.parse(ctl.devicesJson)
     readonly property string statusText: ctl.statusText
+    // Update check state from Rust (see src/updater.rs).
+    property var updateInfo: JSON.parse(ctl.updateJson)
+    readonly property bool updateAvailable: updateInfo.state === "available"
+                                           || updateInfo.state === "downloading"
+    property string notifiedVersion: ""
     readonly property bool hasSignal: (stats.source_fps || 0) >= 1
     property bool cursorVisible: true
 
@@ -62,6 +67,31 @@ Window {
 
     AppController {
         id: ctl
+    }
+
+    // A quiet one-time notice per version; the panel keeps a pill in its header.
+    onUpdateInfoChanged: {
+        if (updateInfo.state === "available" && notifiedVersion !== updateInfo.latest) {
+            notifiedVersion = updateInfo.latest
+            if (!panel.visible)
+                toast.show(Theme.icUpdate, I18n.t("update_toast", updateInfo.latest), 5000)
+        } else if (updateInfo.state === "restarting") {
+            // The replace script waits for this process to exit, then starts the new version.
+            win.close()
+        }
+    }
+
+    // Check a few seconds after start-up, then every 6 hours.
+    Timer {
+        interval: 6000
+        running: win.settings.check_updates
+        onTriggered: ctl.checkUpdates()
+    }
+    Timer {
+        interval: 6 * 60 * 60 * 1000
+        repeat: true
+        running: win.settings.check_updates
+        onTriggered: ctl.checkUpdates()
     }
 
     Component.onCompleted: {
