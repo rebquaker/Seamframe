@@ -105,7 +105,7 @@ jobs:
           Get-ChildItem "$pkg.zip*" | Format-Table Name, Length
 
       - name: Upload build
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: ${{ steps.meta.outputs.package }}
           path: |

@@ -13,6 +13,7 @@ fn main() {
             "qml/Osd.qml",
             "qml/Toast.qml",
             "qml/NoSignal.qml",
+            "qml/BlankInput.qml",
             "qml/CompareBadge.qml",
             "qml/Card.qml",
             "qml/NavButton.qml",
@@ -35,7 +36,7 @@ fn main() {
         .qt_module("Quick")
         .files(["src/controller.rs"])
         // served at qrc:/qt/qml/Seamframe/assets/...
-        .qrc_resources(["assets/seamframe-256.png"])
+        .qrc_resources(["assets/seamframe-256.png", "assets/seamframe-mark-512.png"])
         .build();
 
     for f in std::fs::read_dir("src/shaders").unwrap() {

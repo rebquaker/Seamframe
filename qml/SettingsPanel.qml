@@ -338,7 +338,7 @@ Window {
                                           ? (panel.st.source_width + "×" + panel.st.source_height + "  ·  "
                                              + (panel.st.source_fps || 0).toFixed(1) + " → "
                                              + (panel.st.output_fps || 0).toFixed(0) + " fps")
-                                          : I18n.t("no_signal")
+                                          : I18n.t(panel.host.inputBlank ? "no_hdmi_signal" : "no_signal")
                                     color: panel.host.hasSignal ? Theme.accent : Theme.warn
                                     font.family: Theme.fontFamily
                                     font.pixelSize: 11

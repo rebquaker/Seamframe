@@ -120,6 +120,9 @@ pub struct Stats {
     pub source_width: u32,
     pub source_height: u32,
     pub source_fps: f32,
+    /// Frames keep arriving but the picture is uniform (black, blue...): many USB cards
+    /// send this when nothing is connected to their HDMI input.
+    pub input_blank: bool,
     pub output_fps: f32,
     pub generated_fps: f32,
     pub output_width: u32,

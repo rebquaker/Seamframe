@@ -8,7 +8,8 @@ import QtQuick.Controls.Material
 import QtQuick.Layouts
 import Seamframe
 
-// Centred card shown while no frames arrive from the capture card.
+// Centred card shown while no frames arrive from the capture card. When frames arrive but
+// carry no picture, BlankInput.qml shows the translucent logo instead.
 Window {
     id: ns
     required property var host
@@ -18,7 +19,7 @@ Window {
     transientParent: host
     flags: Qt.Tool | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.WindowDoesNotAcceptFocus
     color: "transparent"
-    visible: host.visible && !host.hasSignal
+    visible: host.visible && !host.framesArriving
     width: 480
     height: card.height
     x: host.x + (host.width - width) / 2

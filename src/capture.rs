@@ -399,6 +399,7 @@ pub fn capture_thread(shared: Arc<Shared>) {
         let mut fps_count = 0u32;
         let mut fps_t0 = Instant::now();
         let mut errors = 0u32;
+        let mut blank = BlankDetector::default();
         loop {
             if shared.is_shutdown() || shared.capture_restart.load(Ordering::SeqCst) {
                 break;
@@ -428,6 +429,10 @@ pub fn capture_thread(shared: Arc<Shared>) {
             errors = 0;
             let arrival = Instant::now();
             if let Some(data) = copy_sample(&sample, &dev, &shared) {
+                if let Some(state) = blank.feed(&data, dev.format, dev.width as usize, dev.height as usize, arrival) {
+                    log::info!("capture input {}", if state { "is blank (no HDMI signal)" } else { "has a picture" });
+                    shared.stats.lock().input_blank = state;
+                }
                 shared.frames.push(CapturedFrame {
                     width: dev.width,
                     height: dev.height,
@@ -446,7 +451,11 @@ pub fn capture_thread(shared: Arc<Shared>) {
             }
         }
         // No more frames: make the UI show "no signal" instead of a stale rate.
-        shared.stats.lock().source_fps = 0.0;
+        {
+            let mut st = shared.stats.lock();
+            st.source_fps = 0.0;
+            st.input_blank = false;
+        }
         unsafe {
             let _ = dev.source.Shutdown();
         }
@@ -461,5 +470,172 @@ fn wait_or_restart(shared: &Shared, d: Duration) {
     let t0 = Instant::now();
     while t0.elapsed() < d && !shared.is_shutdown() && !shared.capture_restart.load(Ordering::SeqCst) {
         std::thread::sleep(Duration::from_millis(50));
+    }
+}
+
+/// Detects a capture input that delivers frames without a picture. Many USB cards (MS2109,
+/// MS2130 and similar) keep streaming a uniform black or blue frame when their HDMI input has
+/// no signal, so a frame rate check alone cannot tell.
+///
+/// A frame counts as uniform when almost all sampled luma values sit within a few levels of
+/// each other. The state flips to blank only after `HOLD` of uniform frames, so fades and
+/// short black transitions do not trigger it, and back on the first frame with content.
+#[derive(Default)]
+struct BlankDetector {
+    frame: u32,
+    uniform_since: Option<Instant>,
+    blank: bool,
+}
+
+impl BlankDetector {
+    /// Analyse every Nth frame; the decision needs seconds, not frames.
+    const EVERY: u32 = 4;
+    const HOLD: Duration = Duration::from_millis(2500);
+    /// Sampling step in pixels, both directions.
+    const STEP: usize = 4;
+    /// Max spread (in 8-bit levels) between the low and high percentiles.
+    const MAX_SPREAD: usize = 10;
+    /// Fraction of samples ignored at each end (noise, dead pixels).
+    const TAIL: f64 = 0.0001;
+
+    /// Returns Some(new_state) when the blank state changes.
+    fn feed(&mut self, data: &[u8], format: PixelFormat, w: usize, h: usize, now: Instant) -> Option<bool> {
+        self.frame = self.frame.wrapping_add(1);
+        if self.frame % Self::EVERY != 0 {
+            return None;
+        }
+        let uniform = is_uniform(data, format, w, h);
+        let next = match (uniform, self.uniform_since) {
+            (false, _) => {
+                self.uniform_since = None;
+                false
+            }
+            (true, None) => {
+                self.uniform_since = Some(now);
+                self.blank
+            }
+            (true, Some(t0)) => self.blank || now.duration_since(t0) >= Self::HOLD,
+        };
+        if next != self.blank {
+            self.blank = next;
+            Some(next)
+        } else {
+            None
+        }
+    }
+}
+
+fn is_uniform(data: &[u8], format: PixelFormat, w: usize, h: usize) -> bool {
+    let step = BlankDetector::STEP;
+    if w < step || h < step {
+        return false;
+    }
+    let (row_bytes, px_bytes) = match format {
+        PixelFormat::Nv12 => (w, 1),
+        PixelFormat::Yuy2 => (w * 2, 2),
+        PixelFormat::Bgrx => (w * 4, 4),
+    };
+    if data.len() < row_bytes * h {
+        return false;
+    }
+    let mut hist = [0u32; 256];
+    let mut n = 0u32;
+    for y in (0..h).step_by(step) {
+        let row = &data[y * row_bytes..(y + 1) * row_bytes];
+        for x in (0..w).step_by(step) {
+            let p = x * px_bytes;
+            let luma = match format {
+                // NV12 luma plane and YUY2 (Y0 U Y1 V): the Y byte is first.
+                PixelFormat::Nv12 | PixelFormat::Yuy2 => row[p] as usize,
+                // B G R X; approximate Rec.709 weights.
+                PixelFormat::Bgrx => (row[p] as usize + 5 * row[p + 1] as usize + 2 * row[p + 2] as usize) >> 3,
+            };
+            hist[luma] += 1;
+            n += 1;
+        }
+    }
+    let tail = ((n as f64 * BlankDetector::TAIL).ceil() as u32).max(1);
+    let percentile = |from_top: bool| {
+        let mut acc = 0u32;
+        for i in 0..256 {
+            let v = if from_top { 255 - i } else { i };
+            acc += hist[v];
+            if acc >= tail {
+                return v;
+            }
+        }
+        if from_top { 0 } else { 255 }
+    };
+    let (lo, hi) = (percentile(false), percentile(true));
+    hi.saturating_sub(lo) <= BlankDetector::MAX_SPREAD
+}
+
+#[cfg(test)]
+mod blank_tests {
+    use super::*;
+
+    fn nv12(w: usize, h: usize, fill: u8) -> Vec<u8> {
+        let mut v = vec![fill; w * h];
+        v.extend(std::iter::repeat_n(128u8, w * h / 2));
+        v
+    }
+
+    #[test]
+    fn uniform_frames() {
+        let (w, h) = (1920, 1080);
+        assert!(is_uniform(&nv12(w, h, 16), PixelFormat::Nv12, w, h));
+        // Light noise (+-3 levels) still counts as uniform.
+        let mut noisy = nv12(w, h, 16);
+        for (i, px) in noisy[..w * h].iter_mut().enumerate() {
+            *px = 16 + (i % 7) as u8;
+        }
+        assert!(is_uniform(&noisy, PixelFormat::Nv12, w, h));
+        // A blue screen in BGRX.
+        let blue: Vec<u8> = std::iter::repeat_n([200u8, 40, 10, 255], w * h).flatten().collect();
+        assert!(is_uniform(&blue, PixelFormat::Bgrx, w, h));
+    }
+
+    #[test]
+    fn content_is_not_uniform() {
+        let (w, h) = (1920, 1080);
+        // Black frame with a small 48x48 loading icon in a corner.
+        let mut f = nv12(w, h, 16);
+        for y in 1000..1048 {
+            for x in 1840..1888 {
+                f[y * w + x] = 235;
+            }
+        }
+        assert!(!is_uniform(&f, PixelFormat::Nv12, w, h));
+        // A gradient.
+        let mut g = nv12(w, h, 0);
+        for y in 0..h {
+            for x in 0..w {
+                g[y * w + x] = (x * 255 / w) as u8;
+            }
+        }
+        assert!(!is_uniform(&g, PixelFormat::Nv12, w, h));
+    }
+
+    #[test]
+    fn hold_before_blank_and_instant_recovery() {
+        let (w, h) = (640, 360);
+        let black = nv12(w, h, 16);
+        let mut pic = nv12(w, h, 16);
+        pic[..w * h / 2].fill(200);
+        let mut d = BlankDetector::default();
+        let t0 = Instant::now();
+        let mut changes = vec![];
+        for i in 0..200u32 {
+            let t = t0 + Duration::from_millis(i as u64 * 16);
+            let frame = if i < 190 { &black } else { &pic };
+            if let Some(s) = d.feed(frame, PixelFormat::Nv12, w, h, t) {
+                changes.push((i, s));
+            }
+        }
+        assert_eq!(changes.len(), 2, "{changes:?}");
+        let (on_at, on) = changes[0];
+        assert!(on && on_at as u64 * 16 >= 2500, "{changes:?}");
+        assert_eq!(changes[1].1, false);
+        assert!(changes[1].0 >= 190 && changes[1].0 < 190 + BlankDetector::EVERY);
     }
 }

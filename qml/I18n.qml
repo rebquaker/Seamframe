@@ -161,6 +161,7 @@ QtObject {
             up_available: "Version %1 is available", up_downloading: "Downloading... %1%",
             up_installing: "Installing...", up_restarting: "Restarting to finish the update...",
             up_error: "Could not check: %1", up_failed: "update failed: %1",
+            no_hdmi_signal: "No HDMI signal",
             card_about: "About",
             about_text: "Open-source capture card viewer with real-time frame generation.\nLicensed under the GNU GPL v2 or later. FSR 1.0 shaders © AMD (MIT).",
 
@@ -274,6 +275,7 @@ QtObject {
             up_available: "A versão %1 está disponível", up_downloading: "Baixando... %1%",
             up_installing: "Instalando...", up_restarting: "Reiniciando para concluir a atualização...",
             up_error: "Não foi possível verificar: %1", up_failed: "falha na atualização: %1",
+            no_hdmi_signal: "Sem sinal HDMI",
             card_about: "Sobre",
             about_text: "Visualizador open-source de placa de captura com geração de quadros em tempo real.\nLicenciado sob a GNU GPL v2 ou posterior. Shaders FSR 1.0 © AMD (MIT).",
 
@@ -387,6 +389,7 @@ QtObject {
             up_available: "La versión %1 está disponible", up_downloading: "Descargando... %1%",
             up_installing: "Instalando...", up_restarting: "Reiniciando para terminar la actualización...",
             up_error: "No se pudo comprobar: %1", up_failed: "error al actualizar: %1",
+            no_hdmi_signal: "Sin señal HDMI",
             card_about: "Acerca de",
             about_text: "Visor de código abierto para capturadoras con generación de fotogramas en tiempo real.\nLicencia GNU GPL v2 o posterior. Shaders FSR 1.0 © AMD (MIT).",
 

@@ -27,7 +27,11 @@ Window {
     readonly property bool updateAvailable: updateInfo.state === "available"
                                            || updateInfo.state === "downloading"
     property string notifiedVersion: ""
-    readonly property bool hasSignal: (stats.source_fps || 0) >= 1
+    // Frames arrive from the card at all.
+    readonly property bool framesArriving: (stats.source_fps || 0) >= 1
+    // Frames arrive but carry no picture (nothing on the card's HDMI input).
+    readonly property bool inputBlank: framesArriving && stats.input_blank === true
+    readonly property bool hasSignal: framesArriving && !inputBlank
     property bool cursorVisible: true
 
     Binding {
@@ -201,6 +205,9 @@ Window {
     NoSignal {
         host: win
         panel: panel
+    }
+    BlankInput {
+        host: win
     }
     Toast {
         id: toast
