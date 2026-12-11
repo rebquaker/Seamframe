@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Copyright (C) 2026 The Seamframe contributors
+
 // Hierarchical block-matching motion estimation (coarse-to-fine) on a luma pyramid.
 //
 // Field convention: for a cell at position x in the CURRENT frame, the stored vector v

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Copyright (C) 2026 The Seamframe contributors
+
 //! QObject exposed to QML. Settings, device lists and stats are exchanged as JSON strings,
 //! which keeps the bridge small and lets the QML panel bind to plain JS objects.
 

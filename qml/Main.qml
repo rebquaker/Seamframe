@@ -1,13 +1,16 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Copyright (C) 2026 The Seamframe contributors
+
 import QtQuick
 import QtQuick.Window
 import QtQuick.Controls
-import CapCard
+import Seamframe
 
 // Main window. The video itself is drawn by Rust/wgpu into a native child surface that
 // covers this window; the settings panel and OSD are separate top-level windows above it.
 Window {
     id: win
-    title: "CapCard FrameGen"
+    title: "Seamframe"
     width: 1280
     height: 720
     minimumWidth: 640

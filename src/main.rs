@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Copyright (C) 2026 The Seamframe contributors
+
 // Hide the console window in release builds.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
@@ -26,12 +29,12 @@ fn main() {
 
     let mut app = QGuiApplication::new();
     if let Some(mut app) = app.as_mut() {
-        app.as_mut().set_application_name(&QString::from("CapCard FrameGen"));
-        app.as_mut().set_organization_name(&QString::from("CapCardFrameGen"));
+        app.as_mut().set_application_name(&QString::from("Seamframe"));
+        app.as_mut().set_organization_name(&QString::from("Seamframe"));
     }
     let mut engine = QQmlApplicationEngine::new();
     if let Some(engine) = engine.as_mut() {
-        engine.load(&QUrl::from("qrc:/qt/qml/CapCard/qml/Main.qml"));
+        engine.load(&QUrl::from("qrc:/qt/qml/Seamframe/qml/Main.qml"));
     }
     if let Some(app) = app.as_mut() {
         app.exec();

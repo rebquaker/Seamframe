@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Copyright (C) 2026 The Seamframe contributors
+
 //! Video capture from a UVC capture card (Fifine etc.) through Media Foundation's Source Reader.
 
 use crate::engine::{CapturedFrame, PixelFormat, Shared, VideoFormatInfo};

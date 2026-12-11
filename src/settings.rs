@@ -1,4 +1,7 @@
-//! Persistent user settings (JSON in %APPDATA%\CapCardFrameGen\settings.json).
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Copyright (C) 2026 The Seamframe contributors
+
+//! Persistent user settings (JSON in %APPDATA%\Seamframe\settings.json).
 
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
@@ -110,14 +113,26 @@ impl Default for Settings {
 }
 
 impl Settings {
-    pub fn path() -> PathBuf {
-        let base = std::env::var_os("APPDATA")
+    fn appdata() -> PathBuf {
+        std::env::var_os("APPDATA")
             .map(PathBuf::from)
-            .unwrap_or_else(|| PathBuf::from("."));
-        base.join("CapCardFrameGen").join("settings.json")
+            .unwrap_or_else(|| PathBuf::from("."))
+    }
+
+    pub fn path() -> PathBuf {
+        Self::appdata().join("Seamframe").join("settings.json")
     }
 
     pub fn load() -> Self {
+        // One-time migration from the project's old name.
+        let path = Self::path();
+        let legacy = Self::appdata().join("CapCardFrameGen").join("settings.json");
+        if !path.exists() && legacy.exists() {
+            if let Some(dir) = path.parent() {
+                let _ = std::fs::create_dir_all(dir);
+            }
+            let _ = std::fs::copy(&legacy, &path);
+        }
         match std::fs::read_to_string(Self::path()) {
             Ok(s) => serde_json::from_str(&s).unwrap_or_else(|e| {
                 log::warn!("settings.json invalido ({e}), usando padroes");

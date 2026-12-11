@@ -1,6 +1,6 @@
-# CapCard FrameGen
+# Seamframe
 
-Visualizador de placa de captura (testado para Fifine / qualquer placa UVC) feito em **Rust + QML**.
+Visualizador open-source de placa de captura (testado para Fifine / qualquer placa UVC) feito em **Rust + QML**.
 A ideia é usar o PC como tela de um console (ex.: Xbox): o programa mostra o vídeo e toca o áudio da
 placa em tela cheia, gera quadros intermediários para passar de 30 fps para 60/120/144 fps e aplica
 upscale e filtros na GPU.
@@ -63,8 +63,8 @@ Para executar o `.exe` fora do `cargo`, as DLLs do Qt precisam estar no `PATH` (
 do executável). Para gerar uma pasta distribuível:
 
 ```powershell
-mkdir dist; copy target\release\capcard_framegen.exe dist\
-windeployqt --release --qmldir qml dist\capcard_framegen.exe
+mkdir dist; copy target\release\seamframe.exe dist\
+windeployqt --release --qmldir qml dist\seamframe.exe
 ```
 
 Os logs vão para o console nos builds de debug. O nível de log pode ser mudado com
@@ -100,7 +100,8 @@ Os logs vão para o console nos builds de debug. O nível de log pode ser mudado
   1 quadro da fonte de atraso (~33 ms a 30 fps) mais o buffer de ritmo.
 - **Artefatos de compressão**: aumente a *Redução de ruído* um pouco antes de usar mais nitidez.
 
-Configurações: `%APPDATA%\CapCardFrameGen\settings.json` (apague o arquivo para voltar aos padrões).
+Configurações: `%APPDATA%\Seamframe\settings.json` (apague o arquivo para voltar aos padrões). Configurações da versão
+antiga (`%APPDATA%\CapCardFrameGen`) são copiadas automaticamente na primeira execução.
 
 ## Arquitetura
 
@@ -130,7 +131,22 @@ O vídeo é desenhado por Rust/wgpu numa janela Win32 filha que cobre a janela Q
 para o mouse, então cliques e teclas continuam indo para o QML. O painel e o OSD são janelas QML
 separadas que ficam por cima.
 
-## Licença dos shaders FSR
+## Licença
 
-`upscale.wgsl` (EASU) e `rcas.wgsl` são ports do AMD FidelityFX Super Resolution 1.0, sob licença MIT,
-© Advanced Micro Devices, Inc.
+Seamframe é software livre: você pode redistribuí-lo e/ou modificá-lo sob os termos da
+**GNU General Public License, versão 2 ou (a seu critério) qualquer versão posterior**, conforme
+publicada pela Free Software Foundation. Veja [LICENSE](LICENSE).
+
+Este programa é distribuído na esperança de que seja útil, mas SEM QUALQUER GARANTIA; sem mesmo a
+garantia implícita de COMERCIABILIDADE ou ADEQUAÇÃO A UM PROPÓSITO ESPECÍFICO.
+
+`SPDX-License-Identifier: GPL-2.0-or-later`
+
+Componentes de terceiros:
+- `src/shaders/rcas.wgsl` e a parte EASU de `src/shaders/upscale.wgsl` são ports do AMD FidelityFX
+  Super Resolution 1.0, sob licença MIT, © 2021 Advanced Micro Devices, Inc.
+- As bibliotecas usadas (Qt, cxx-qt, wgpu, cpal e outras) têm licenças próprias.
+
+Os detalhes estão em [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). Como o Qt é LGPL-3.0 e o cpal é
+Apache-2.0, binários distribuídos com essas bibliotecas seguem os termos da GPL-3.0, permitidos pelo
+"ou posterior".

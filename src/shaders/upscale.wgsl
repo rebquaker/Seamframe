@@ -1,3 +1,8 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Copyright (C) 2026 The Seamframe contributors
+// The FSR 1.0 EASU part is a port of AMD code: MIT, Copyright (c) 2021 Advanced Micro Devices, Inc.
+// See THIRD-PARTY-NOTICES.md for the full license text.
+
 // Spatial upscalers: bilinear, bicubic (Catmull-Rom) and AMD FidelityFX Super Resolution 1.0 EASU.
 // EASU is a port of the reference FsrEasuF (MIT licensed, (c) Advanced Micro Devices, Inc.).
 

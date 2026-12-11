@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Copyright (C) 2026 The Seamframe contributors
+
 import QtQuick
 import QtQuick.Window
 
@@ -10,7 +13,7 @@ Window {
     readonly property var st: host.stats
     readonly property bool noSignal: !st.source_fps || st.source_fps < 1
 
-    title: "CapCard OSD"
+    title: "Seamframe OSD"
     transientParent: host
     flags: Qt.Tool | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint
            | Qt.WindowTransparentForInput | Qt.WindowDoesNotAcceptFocus

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Copyright (C) 2026 The Seamframe contributors
+
 import QtQuick
 import QtQuick.Window
 import QtQuick.Controls
@@ -14,7 +17,7 @@ Window {
     readonly property var st: host.stats
     readonly property var dev: host.devices
 
-    title: "CapCard Configuracoes"
+    title: "Seamframe Configuracoes"
     transientParent: host
     flags: Qt.Tool | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint
     color: "#F2121619"
@@ -83,7 +86,7 @@ Window {
                 Column {
                     Layout.fillWidth: true
                     Text {
-                        text: "CapCard FrameGen"
+                        text: "Seamframe"
                         color: "#E8EAED"
                         font.pixelSize: 20
                         font.bold: true

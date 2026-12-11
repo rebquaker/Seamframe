@@ -1,7 +1,12 @@
 ﻿[package]
-name = "capcard_framegen"
+name = "seamframe"
 version = "0.1.0"
 edition = "2024"
+license = "GPL-2.0-or-later"
+description = "Open-source capture card viewer with real-time frame generation, FSR 1.0 upscaling and filters"
+readme = "README.md"
+keywords = ["capture-card", "frame-interpolation", "upscaling", "qml", "wgpu"]
+categories = ["multimedia::video"]
 
 [dependencies]
 cxx = "1"

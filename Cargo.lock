@@ -188,27 +188,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "776dfebd015e2d8732c684a2c71003674ccb49457b539b9e82151ba38e96dd7c"
 
 [[package]]
-name = "capcard_framegen"
-version = "0.1.0"
-dependencies = [
- "bytemuck",
- "cpal",
- "cxx",
- "cxx-qt",
- "cxx-qt-build",
- "cxx-qt-lib",
- "env_logger",
- "log",
- "parking_lot 0.13.0",
- "pollster",
- "raw-window-handle",
- "serde",
- "serde_json",
- "wgpu",
- "windows 0.101.0",
-]
-
-[[package]]
 name = "cc"
 version = "1.13.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1493,6 +1472,27 @@ name = "scratch"
 version = "1.0.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d68f2ec51b097e4c1a75b681a8bec621909b5e91f15bb7b840c4f2f7b01148b2"
+
+[[package]]
+name = "seamframe"
+version = "0.1.0"
+dependencies = [
+ "bytemuck",
+ "cpal",
+ "cxx",
+ "cxx-qt",
+ "cxx-qt-build",
+ "cxx-qt-lib",
+ "env_logger",
+ "log",
+ "parking_lot 0.13.0",
+ "pollster",
+ "raw-window-handle",
+ "serde",
+ "serde_json",
+ "wgpu",
+ "windows 0.101.0",
+]
 
 [[package]]
 name = "semver"

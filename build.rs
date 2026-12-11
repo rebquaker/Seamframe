@@ -1,7 +1,10 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Copyright (C) 2026 The Seamframe contributors
+
 use cxx_qt_build::{CxxQtBuilder, QmlModule};
 
 fn main() {
-    CxxQtBuilder::new_qml_module(QmlModule::new("CapCard").qml_files([
+    CxxQtBuilder::new_qml_module(QmlModule::new("Seamframe").qml_files([
         "qml/Main.qml",
         "qml/SettingsPanel.qml",
         "qml/Osd.qml",

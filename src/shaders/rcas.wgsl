@@ -1,3 +1,8 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2021 Advanced Micro Devices, Inc. All rights reserved.
+// Copyright (C) 2026 The Seamframe contributors (WGSL port)
+// See THIRD-PARTY-NOTICES.md for the full license text.
+
 // AMD FidelityFX FSR 1.0 RCAS (Robust Contrast Adaptive Sharpening), with noise removal.
 // Port of the reference FsrRcasF (MIT licensed, (c) Advanced Micro Devices, Inc.).
 

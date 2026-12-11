@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Copyright (C) 2026 The Seamframe contributors
+
 //! GPU pipeline (wgpu): upload -> YUV->RGB -> pre-filters -> motion estimation ->
 //! frame interpolation -> upscaling (FSR1 EASU / bicubic / bilinear) -> RCAS -> present.
 
@@ -281,7 +284,7 @@ impl Renderer {
         let info = adapter.get_info();
         log::info!("GPU: {} ({:?})", info.name, info.backend);
         let (device, queue) = pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor {
-            label: Some("capcard"),
+            label: Some("seamframe"),
             required_features: wgpu::Features::empty(),
             required_limits: wgpu::Limits::default().using_resolution(adapter.limits()),
             ..Default::default()

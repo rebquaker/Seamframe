@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Copyright (C) 2026 The Seamframe contributors
+
 //! Native child window that hosts the wgpu swapchain inside the QML main window.
 //! It is transparent to mouse hit-testing, so clicks / keys stay with the QML window.
 
@@ -8,7 +11,7 @@ use windows::Win32::System::Threading::GetCurrentProcessId;
 use windows::Win32::UI::WindowsAndMessaging::*;
 use windows::core::{BOOL, PCWSTR, w};
 
-const CLASS_NAME: PCWSTR = w!("CapCardVideoSurface");
+const CLASS_NAME: PCWSTR = w!("SeamframeVideoSurface");
 
 unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
     match msg {

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Copyright (C) 2026 The Seamframe contributors
+
 //! Engine: owns the shared state and the worker threads (capture, audio, render).
 
 use crate::settings::Settings;

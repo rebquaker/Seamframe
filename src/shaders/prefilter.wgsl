@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Copyright (C) 2026 The Seamframe contributors
+
 // Pre-filters applied at source resolution: denoise (edge-preserving bilateral, good for MJPEG
 // blocking/mosquito noise), deband, and colour adjustments.
 
