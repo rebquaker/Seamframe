@@ -1,155 +1,167 @@
 # Seamframe
 
-Visualizador open-source de placa de captura (testado para Fifine / qualquer placa UVC) feito em **Rust + QML**.
-A ideia é usar o PC como tela de um console (ex.: Xbox): o programa mostra o vídeo e toca o áudio da
-placa em tela cheia, gera quadros intermediários para passar de 30 fps para 60/120/144 fps e aplica
-upscale e filtros na GPU.
+**English** · [Português (Brasil)](README.pt-BR.md)
 
-## Recursos
+Open-source capture card viewer (tested with Fifine, works with any UVC card) written in **Rust + QML**.
+The goal is to use a PC as the display for a console such as an Xbox. Seamframe shows the card's video
+and plays its audio in fullscreen. On the GPU it generates intermediate frames to take a 30 fps source
+to 60/120/144 fps, and it applies upscaling and filters.
 
-- **Captura de vídeo** via Media Foundation (MJPG, YUY2, NV12, RGB32), com detecção automática da placa
-  e escolha manual de dispositivo e formato.
-- **Áudio** da placa repassado para a saída escolhida, com buffer que corrige o drift entre os relógios
-  dos dois dispositivos, volume, mudo e atraso ajustável para acertar com o vídeo.
-- **Geração de quadros (framegen)** na GPU:
-  - *Interpolação por movimento*: fluxo óptico próprio (block matching hierárquico em 3 níveis,
-    bidirecional, com refinamento de meio pixel), escolha do melhor vetor por pixel, preferência
-    por "sem movimento" para manter o HUD estável e fallback para um só lado em oclusões.
-  - *Mistura de quadros* (blend) como modo mais simples.
-  - Ritmo dos quadros baseado nos timestamps do dispositivo, o que absorve o jitter do USB.
-- **Upscaling**: AMD FSR 1.0 EASU (port do código de referência), bicúbico Catmull-Rom ou bilinear.
-- **Nitidez**: AMD FSR 1.0 RCAS.
-- **Filtros**: redução de ruído e de artefatos de MJPEG (bilateral), deband, brilho, contraste,
-  saturação, vibrance e gama.
-- **Tela**: modos ajustar, esticar, preencher e escala inteira; VSync, Mailbox ou Imediato; limite de FPS.
-- **Interface** em QML: painel com navegação lateral, predefinições rápidas (Latência mínima,
-  Equilibrado, Qualidade, Leve), OSD compacto, aviso de "sem sinal", toasts confirmando os atalhos e
-  rótulos no comparador. As configurações são salvas automaticamente.
-- **Idiomas**: português, inglês e espanhol, com detecção automática pelo sistema. Para adicionar um
-  idioma, inclua uma tabela em [qml/I18n.qml](qml/I18n.qml).
+## Features
 
-### Sobre DLSS / FSR 2-3 / framegen dos drivers
+- **Video capture** through Media Foundation (MJPG, YUY2, NV12, RGB32). The card is detected
+  automatically, and you can also pick the device and format by hand.
+- **Audio** from the card is passed through to the output you choose. The buffer corrects drift between
+  the two devices' clocks, and you get volume, mute and an adjustable delay to sync it with the video.
+- **Frame generation** on the GPU:
+  - *Motion interpolation* uses its own optical flow: hierarchical 3-level, bidirectional block
+    matching with half-pixel refinement. It picks the best vector per pixel and prefers "no motion",
+    which keeps the HUD stable. Where something is occluded, it falls back to warping from one side.
+  - *Frame blending* is available as a simpler mode.
+  - Frame pacing uses the device timestamps, which absorbs USB jitter.
+- **Upscaling**: AMD FSR 1.0 EASU (a port of the reference code), Catmull-Rom bicubic or bilinear.
+- **Sharpening**: AMD FSR 1.0 RCAS.
+- **Filters**:
+  - noise and MJPEG artifact reduction (bilateral);
+  - deband;
+  - brightness, contrast, saturation, vibrance and gamma.
+- **Display**:
+  - fit, stretch, fill and integer scaling;
+  - VSync, Mailbox or Immediate presentation;
+  - FPS limit.
+- **QML interface**:
+  - a panel with side navigation and quick presets (Low latency, Balanced, Quality, Light);
+  - a thin OSD strip at the top;
+  - a "no signal" screen, toasts that confirm shortcuts, and labels for the comparator.
+  - Settings are saved automatically.
+- **Languages**: English, Portuguese and Spanish, picked from the system language. To add a language,
+  add a table to [qml/I18n.qml](qml/I18n.qml).
 
-DLSS, FSR 2/3 e o frame generation do DLSS 3 precisam de dados que só o motor do jogo tem
-(vetores de movimento, profundidade, jitter de câmera). Um sinal HDMI capturado não traz nada disso,
-então essas tecnologias não podem ser integradas aqui. Por isso o projeto usa:
+### About DLSS / FSR 2-3 / driver frame generation
 
-- fluxo óptico próprio para gerar os quadros;
-- FSR 1.0 (EASU + RCAS), que é espacial e funciona em qualquer imagem.
+DLSS, FSR 2/3 and DLSS 3 frame generation need data that only the game engine has: motion vectors,
+depth and camera jitter. A captured HDMI signal carries none of that, so these technologies cannot be
+integrated here. Instead, the project uses:
 
-Alternativas que funcionam em nível de driver, fora deste programa: **AMD Fluid Motion Frames (AFMF)**,
-**NVIDIA RTX Video Super Resolution** e o **Lossless Scaling**.
+- its own optical flow to generate frames;
+- FSR 1.0 (EASU + RCAS), which is spatial and works on any image.
 
-## Requisitos
+These driver-level alternatives work outside this program:
+
+- **AMD Fluid Motion Frames (AFMF)**;
+- **NVIDIA RTX Video Super Resolution**;
+- **Lossless Scaling**.
+
+## Requirements
 
 - Windows 10/11 x64
-- Rust stable (MSVC) — testado com 1.100
-- Qt 6 para MSVC (testado com 6.10.3 em `C:\Qt\6.10.3\msvc2022_64`), com os módulos Qt Quick e
-  Qt Quick Controls
+- Rust stable (MSVC), tested with 1.100
+- Qt 6 for MSVC, with the Qt Quick and Qt Quick Controls modules. Tested with 6.10.3 in
+  `C:\Qt\6.10.3\msvc2022_64`.
 - Visual Studio 2022 Build Tools (C++)
-- GPU com DirectX 12 ou Vulkan
+- A GPU with DirectX 12 or Vulkan
 
-O `qmake` do Qt precisa estar no `PATH`, ou a variável `QMAKE` precisa apontar para ele:
+Qt's `qmake` must be on `PATH`, or the `QMAKE` variable must point to it:
 
 ```powershell
 $env:PATH = "C:\Qt\6.10.3\msvc2022_64\bin;$env:PATH"
 ```
 
-## Compilar e rodar
+## Build and run
 
 ```powershell
 cargo build --release
 cargo run --release
 ```
 
-Para executar o `.exe` fora do `cargo`, as DLLs do Qt precisam estar no `PATH` (ou copiadas para perto
-do executável). Para gerar uma pasta distribuível:
+To run the `.exe` outside `cargo`, the Qt DLLs must be on `PATH` or copied next to the executable.
+To build a folder you can distribute:
 
 ```powershell
 mkdir dist; copy target\release\seamframe.exe dist\
 windeployqt --release --qmldir qml dist\seamframe.exe
 ```
 
-Os logs vão para o console nos builds de debug. O nível de log pode ser mudado com
-`$env:RUST_LOG="debug"`.
+Debug builds log to the console. Change the log level with `$env:RUST_LOG="debug"`.
 
-## Uso
+## Usage
 
-1. Ligue o console na placa e a placa no PC (de preferência numa porta USB 3).
-2. Abra o programa. Ele detecta a placa sozinho: procura nomes com "fifine", "capture", "hdmi" e
-   similares, tanto para o vídeo quanto para o áudio.
-3. Abra o painel com **F1** (ou botão direito) para ajustar.
+1. Connect the console to the card, and the card to the PC. A USB 3 port is preferred.
+2. Open the program. It finds the card by itself, for both video and audio, by looking for names such
+   as "fifine", "capture" and "hdmi".
+3. Open the panel with **F1** (or right-click) to adjust settings.
 
-| Atalho | Ação |
+| Shortcut | Action |
 |---|---|
-| F1 / Tab / botão direito | Abre e fecha o painel |
-| F11 / Alt+Enter / duplo clique | Tela cheia |
+| F1 / Tab / right-click | Open or close the panel |
+| F11 / Alt+Enter / double-click | Fullscreen |
 | F2 | OSD |
-| F3 | Liga e desliga o framegen |
-| F4 | Mostra os vetores de movimento (debug) |
-| C | Comparador lado a lado: esquerda RAW (sem processamento), direita processado |
-| M | Mudo |
-| Esc | Fecha o painel / sai da tela cheia |
+| F3 | Turn frame generation on or off |
+| F4 | Show motion vectors (debug) |
+| C | Side-by-side comparator: RAW (unprocessed) on the left, processed on the right |
+| M | Mute |
+| Esc | Close the panel, or leave fullscreen |
 
-### Dicas
+### Tips
 
-- **Formato**: placas USB 2.0 normalmente só entregam 1080p60 em MJPG. Com uma fonte de 30 fps, o
-  framegen leva a saída para a taxa do monitor.
-- **Preto acinzentado ou sombras esmagadas**: troque a *Faixa de cor* (Limitada ou Completa) para
-  combinar com a configuração de vídeo do Xbox.
-- **Engasgos com framegen**: aumente o *Buffer de ritmo*. Para menos latência, diminua o buffer ou
-  desligue o framegen (F3).
-- **Áudio adiantado em relação ao vídeo**: aumente o *Atraso do áudio*. O framegen adiciona cerca de
-  1 quadro da fonte de atraso (~33 ms a 30 fps) mais o buffer de ritmo.
-- **Artefatos de compressão**: aumente a *Redução de ruído* um pouco antes de usar mais nitidez.
+- **Format**: USB 2.0 cards usually deliver 1080p60 only in MJPG. With a 30 fps source, frame generation
+  raises the output to the monitor's refresh rate.
+- **Greyish blacks or crushed shadows**: change *Colour range* (Limited or Full) to match the Xbox video
+  settings.
+- **Stutter with frame generation**: increase the *Pacing buffer*. For lower latency, reduce the buffer
+  or turn frame generation off (F3).
+- **Audio ahead of the video**: increase *Audio delay*. Frame generation adds about one source frame of
+  latency (~33 ms at 30 fps), plus the pacing buffer.
+- **Compression artifacts**: raise *Noise / MJPG artefact reduction* a little before adding more sharpening.
 
-Configurações: `%APPDATA%\Seamframe\settings.json` (apague o arquivo para voltar aos padrões). Configurações da versão
-antiga (`%APPDATA%\CapCardFrameGen`) são copiadas automaticamente na primeira execução.
+Settings are stored in `%APPDATA%\Seamframe\settings.json`. Delete the file to restore the defaults.
+Settings from the old version (`%APPDATA%\CapCardFrameGen`) are copied over automatically on the first
+run.
 
-## Arquitetura
+## Architecture
 
 ```
-Captura (Media Foundation) ──► fila ──► Render (wgpu, DX12/Vulkan) ──► janela nativa filha
-                                          upload → YUV→RGB → pré-filtros → pirâmide de luma
-                                          → estimativa de movimento → interpolação
-                                          → FSR1 EASU → RCAS → apresentação
-Áudio (cpal / WASAPI): entrada da placa ──► ring buffer com ressampling ──► saída
-QML (cxx-qt): janela principal, painel e OSD ◄── JSON de configurações e estatísticas
+Capture (Media Foundation) ──► queue ──► Render (wgpu, DX12/Vulkan) ──► native child window
+                                          upload → YUV→RGB → prefilters → luma pyramid
+                                          → motion estimation → interpolation
+                                          → FSR1 EASU → RCAS → present
+Audio (cpal / WASAPI): card input ──► ring buffer with resampling ──► output
+QML (cxx-qt): main window, panel and OSD ◄── settings and stats JSON
 ```
 
-| Arquivo | Função |
+| File | Role |
 |---|---|
-| [src/main.rs](src/main.rs) | Inicializa o Qt e carrega o QML |
-| [src/controller.rs](src/controller.rs) | QObject `AppController` (ponte cxx-qt com o QML) |
-| [src/engine.rs](src/engine.rs) | Estado compartilhado, threads e fila de quadros |
-| [src/capture.rs](src/capture.rs) | Captura de vídeo via Media Foundation |
-| [src/audio.rs](src/audio.rs) | Passthrough de áudio com controle de drift |
-| [src/render.rs](src/render.rs) | Pipeline de GPU e ritmo dos quadros |
-| [src/video_window.rs](src/video_window.rs) | HWND filha onde o wgpu desenha |
-| [src/settings.rs](src/settings.rs) | Configurações persistentes |
-| [src/shaders/](src/shaders/) | Shaders WGSL (conversão, filtros, movimento, interpolação, FSR1) |
-| [qml/](qml/) | Interface |
+| [src/main.rs](src/main.rs) | Starts Qt and loads the QML |
+| [src/controller.rs](src/controller.rs) | `AppController` QObject (the cxx-qt bridge to QML) |
+| [src/engine.rs](src/engine.rs) | Shared state, threads and the frame queue |
+| [src/capture.rs](src/capture.rs) | Video capture through Media Foundation |
+| [src/audio.rs](src/audio.rs) | Audio passthrough with drift control |
+| [src/render.rs](src/render.rs) | GPU pipeline and frame pacing |
+| [src/video_window.rs](src/video_window.rs) | Child HWND that wgpu draws into |
+| [src/settings.rs](src/settings.rs) | Persistent settings |
+| [src/shaders/](src/shaders/) | WGSL shaders (conversion, filters, motion, interpolation, FSR1) |
+| [qml/](qml/) | User interface |
 
-O vídeo é desenhado por Rust/wgpu numa janela Win32 filha que cobre a janela QML. Ela é transparente
-para o mouse, então cliques e teclas continuam indo para o QML. O painel e o OSD são janelas QML
-separadas que ficam por cima.
+Rust/wgpu draws the video into a Win32 child window that covers the QML window. The child window ignores
+the mouse, so clicks and keys still reach QML. The panel and the OSD are separate QML windows on top.
 
-## Licença
+## License
 
-Seamframe é software livre: você pode redistribuí-lo e/ou modificá-lo sob os termos da
-**GNU General Public License, versão 2 ou (a seu critério) qualquer versão posterior**, conforme
-publicada pela Free Software Foundation. Veja [LICENSE](LICENSE).
+Seamframe is free software: you can redistribute it and/or modify it under the terms of the
+**GNU General Public License, version 2 or (at your option) any later version**, as published by the
+Free Software Foundation. See [LICENSE](LICENSE).
 
-Este programa é distribuído na esperança de que seja útil, mas SEM QUALQUER GARANTIA; sem mesmo a
-garantia implícita de COMERCIABILIDADE ou ADEQUAÇÃO A UM PROPÓSITO ESPECÍFICO.
+This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even
+the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
 
 `SPDX-License-Identifier: GPL-2.0-or-later`
 
-Componentes de terceiros:
-- `src/shaders/rcas.wgsl` e a parte EASU de `src/shaders/upscale.wgsl` são ports do AMD FidelityFX
-  Super Resolution 1.0, sob licença MIT, © 2021 Advanced Micro Devices, Inc.
-- As bibliotecas usadas (Qt, cxx-qt, wgpu, cpal e outras) têm licenças próprias.
+Third-party components:
 
-Os detalhes estão em [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). Como o Qt é LGPL-3.0 e o cpal é
-Apache-2.0, binários distribuídos com essas bibliotecas seguem os termos da GPL-3.0, permitidos pelo
-"ou posterior".
+- `src/shaders/rcas.wgsl` and the EASU part of `src/shaders/upscale.wgsl` are ports of AMD FidelityFX
+  Super Resolution 1.0, under the MIT license, © 2021 Advanced Micro Devices, Inc.
+- The libraries used (Qt, cxx-qt, wgpu, cpal and others) have their own licenses.
+
+Details are in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). Qt is LGPL-3.0 and cpal is
+Apache-2.0, so binaries distributed with these libraries follow the terms of GPL-3.0, which the
+"or later" clause allows.

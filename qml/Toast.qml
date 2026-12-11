@@ -30,7 +30,7 @@ Window {
     width: box.width
     height: box.height
     x: host.x + (host.width - width) / 2
-    y: host.y + 36
+    y: host.y + 44
 
     Timer {
         id: hideTimer

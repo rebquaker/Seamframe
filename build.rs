@@ -21,7 +21,16 @@ fn main() {
             "qml/ComboRow.qml",
             "qml/SwitchRow.qml",
         ]);
-    CxxQtBuilder::new_qml_module(module)
+    let builder = CxxQtBuilder::new_qml_module(module);
+    // qmlcachegen emits the QML strings (accents included) as UTF-8 literals in C++.
+    // MSVC reads sources in the ANSI code page unless told otherwise, which garbles them.
+    // SAFETY: only adds a compiler flag.
+    let builder = unsafe {
+        builder.cc_builder(|cc| {
+            cc.flag_if_supported("/utf-8");
+        })
+    };
+    builder
     .qt_module("Gui")
     .qt_module("Quick")
     .files(["src/controller.rs"])
